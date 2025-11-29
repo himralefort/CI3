@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Évaluation Triphasée - {{ risque.reference }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-bg: #f8f9fa;
+        }
+        
+        .evaluation-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .evaluation-header {
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            padding: 2rem;
+        }
+        
+        .risk-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-right: 0.5rem;
+        }
+        
+        .score-display {
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .score-value {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        
+        .phase-navigation {
+            background: var(--light-bg);
+            padding: 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .phase-item {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .phase-item.active {
+            background: var(--secondary-color);
+            color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .phase-item.completed {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .tab-container {
+            display: flex;
+            min-height: 600px;
+        }
+        
+        .tab-nav {
+            width: 250px;
+            background: var(--light-bg);
+            border-right: 1px solid #dee2e6;
+            padding: 1rem 0;
+        }
+        
+        .tab-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+        
+        .tab-item.active {
+            background: white;
+            border-left-color: var(--secondary-color);
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+        
+        .tab-item:hover:not(.active) {
+            background: rgba(52, 152, 219, 0.1);
+        }
+        
+        .tab-content {
+            flex: 1;
+            padding: 0;
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .phase-content {
+            display: none;
+            padding: 2rem;
+        }
+        
+        .phase-content.active {
+            display: block;
+        }
+        
+        .form-card {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            border: 1px solid #e9ecef;
+        }
+        
+        .rating-container {
+            margin-bottom: 2rem;
+        }
+        
+        .rating-bar {
+            display: flex;
+            background: var(--light-bg);
+            border-radius: 50px;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .rating-option {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            margin: 0 0.25rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            background: white;
+            border: 2px solid #e9ecef;
+        }
+        
+        .rating-option.selected {
+            background: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+            transform: scale(1.05);
+        }
+        
+        .rating-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        
+        .rating-label {
+            flex: 1;
+            text-align: center;
+        }
+        
+        /* Matrice miniature */
+        .mini-matrix-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e9ecef;
+            margin-bottom: 1.5rem;
+        }
+        
+        .mini-matrix {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.7rem;
+        }
+        
+        .mini-matrix th, .mini-matrix td {
+            border: 1px solid #dee2e6;
+            padding: 0.3rem;
+            text-align: center;
+            width: 16%;
+        }
+        
+        .mini-matrix .side-header {
+            background: var(--light-bg);
+            font-weight: bold;
+            font-size: 0.6rem;
+        }
+        
+        .risk-cell {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 3px;
+        }
+        
+        .risk-cell:hover {
+            transform: scale(1.1);
+            z-index: 1;
+            position: relative;
+        }
+        
+        .risk-cell.active {
+            border: 3px solid #000;
+            box-shadow: 0 0 0 2px #fff;
+        }
+        
+        .risk-faible { background: #d4edda; }
+        .risk-moyen { background: #fff3cd; }
+        .risk-eleve { background: #f8d7da; }
+        .risk-critique { background: #dc3545; color: white; }
+        
+        .btn-phase {
+            background: linear-gradient(135deg, var(--secondary-color), #2980b9);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        .btn-phase:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .completion-section {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+        }
+        
+        .risk-selector {
+            background: white;
+            padding: 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        /* Disposition côte à côte pour évaluation et fiche */
+        .evaluation-layout {
+            display: flex;
+            gap: 2rem;
+            height: calc(100vh - 300px);
+            min-height: 600px;
+        }
+        
+        .evaluation-main {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .fiche-sidebar {
+            width: 400px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+        }
+        
+        .fiche-header {
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px 10px 0 0;
+        }
+        
+        .fiche-content {
+            padding: 1.5rem;
+        }
+        
+        .fiche-section {
+            margin-bottom: 2rem;
+        }
+        
+        .fiche-section h5 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .guide-item {
+            background: var(--light-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        /* Nouveaux styles pour les onglets synchronisés */
+        .synchronized-tabs {
+            display: flex;
+            border-bottom: 1px solid #dee2e6;
+            background: white;
+        }
+        
+        .synchronized-tab {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        
+        .synchronized-tab.active {
+            border-bottom-color: var(--secondary-color);
+            color: var(--secondary-color);
+            background: rgba(52, 152, 219, 0.05);
+        }
+        
+        .synchronized-content {
+            display: none;
+            padding: 1.5rem;
+        }
+        
+        .synchronized-content.active {
+            display: block;
+        }
+        
+        /* Styles pour les ajustements de validation */
+        .validation-adjustments {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            border-left: 4px solid var(--warning-color);
+        }
+        
+        .final-score-display {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 10px;
+            margin-top: 2rem;
+        }
+        
+        /* Styles pour les onglets de la sidebar */
+        .sidebar-tabs {
+            display: flex;
+            border-bottom: 1px solid #dee2e6;
+            background: white;
+        }
+        
+        .sidebar-tab {
+            flex: 1;
+            padding: 0.75rem 0.5rem;
+            cursor: pointer;
+            text-align: center;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+        
+        .sidebar-tab.active {
+            border-bottom-color: var(--secondary-color);
+            color: var(--secondary-color);
+            background: rgba(52, 152, 219, 0.05);
+        }
+        
+        .sidebar-content {
+            display: none;
+            padding: 0;
+        }
+        
+        .sidebar-content.active {
+            display: block;
+        }
+        
+        /* Styles pour les KRI */
+        .kri-indicator {
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid #28a745;
+        }
+        
+        .kri-indicator.warning {
+            border-left-color: #ffc107;
+            background: #fffbf0;
+        }
+        
+        .kri-indicator.danger {
+            border-left-color: #dc3545;
+            background: #fdf2f2;
+        }
+        
+        .kri-progress {
+            height: 8px;
+            border-radius: 4px;
+            background: #e9ecef;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+        
+        .kri-progress-bar {
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+        
+        .kri-progress-bar.safe {
+            background: #28a745;
+        }
+        
+        .kri-progress-bar.warning {
+            background: #ffc107;
+        }
+        
+        .kri-progress-bar.danger {
+            background: #dc3545;
+        }
+        
+        /* Styles pour les dispositifs de maîtrise */
+        .control-item {
+            padding: 1rem;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            background: white;
+        }
+        
+        .control-status {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+        
+        .control-status.effective {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .control-status.partial {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .control-status.ineffective {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .evaluation-layout {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .fiche-sidebar {
+                width: 100%;
+                margin-top: 2rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .tab-container {
+                flex-direction: column;
+            }
+            
+            .tab-nav {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #dee2e6;
+            }
+            
+            .phase-navigation .row {
+                flex-direction: column;
+            }
+            
+            .phase-item {
+                margin-bottom: 1rem;
+            }
+            
+            .synchronized-tabs {
+                flex-direction: column;
+            }
+            
+            .synchronized-tab {
+                border-bottom: none;
+                border-left: 3px solid transparent;
+            }
+            
+            .synchronized-tab.active {
+                border-left-color: var(--secondary-color);
+                border-bottom: none;
+            }
+            
+            .sidebar-tabs {
+                flex-direction: column;
+            }
+            
+            .sidebar-tab {
+                border-bottom: none;
+                border-left: 3px solid transparent;
+            }
+            
+            .sidebar-tab.active {
+                border-left-color: var(--secondary-color);
+                border-bottom: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header Section -->
+        <div class="evaluation-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="h2 mb-3">
+                        <i class="fas fa-chart-line me-3"></i>
+                        Évaluation Triphasée du Risque
+                    </h1>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="risk-badge">
+                            <i class="fas fa-hashtag me-2"></i>{{ risque.reference }}
+                        </span>
+                        <span class="risk-badge">
+                            <i class="fas fa-map me-2"></i>{{ risque.cartographie.nom }}
+                        </span>
+                        <span class="risk-badge">
+                            <i class="fas fa-tag me-2"></i>{{ risque.categorie }}
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="score-display">
+                        <div class="score-value" id="headerScore">
+                            {{ evaluation_en_cours.score_risque or 0 }}
+                        </div>
+                        <small>Score Actuel</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Selector -->
+        <div class="risk-selector">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <label class="form-label fw-bold mb-3">
+                        <i class="fas fa-list-ul me-2"></i>
+                        Sélectionner un autre risque de la cartographie "{{ risque.cartographie.nom }}"
+                    </label>
+                    <select class="form-select" id="riskSelector" onchange="navigateToRisk(this.value)">
+                        <option value="">Choisir un risque...</option>
+                        {% for other_risk in risques_cartographie %}
+                            {% if not other_risk.is_archived %}
+                            <option value="{{ other_risk.id }}" {% if other_risk.id == risque.id %}selected{% endif %}>
+                                {{ other_risk.reference }} - {{ other_risk.intitule }}
+                                {% if other_risk.evaluations %}
+                                    {% set last_eval = other_risk.evaluations|sort(attribute='created_at', reverse=true)|first %}
+                                    - {{ last_eval.niveau_risque }} ({{ last_eval.score_risque }})
+                                {% else %}
+                                    - Non évalué
+                                {% endif %}
+                            </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Retour
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase Navigation -->
+        <div class="phase-navigation">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="phase-item {% if phase_actuelle == 'phase1' %}active{% elif phase_actuelle in ['phase2','phase3','termine'] %}completed{% endif %}" 
+                         data-phase="phase1">
+                        <i class="fas fa-clipboard-check fa-2x mb-2"></i>
+                        <h6>Phase 1</h6>
+                        <small>Pré-évaluation</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="phase-item {% if phase_actuelle == 'phase2' %}active{% elif phase_actuelle in ['phase3','termine'] %}completed{% endif %}" 
+                         data-phase="phase2">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <h6>Phase 2</h6>
+                        <small>Validation</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="phase-item {% if phase_actuelle == 'phase3' %}active{% elif phase_actuelle == 'termine' %}completed{% endif %}" 
+                         data-phase="phase3">
+                        <i class="fas fa-flag-checkered fa-2x mb-2"></i>
+                        <h6>Phase 3</h6>
+                        <small>Confirmation</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content avec disposition côte à côte -->
+        <div class="evaluation-layout">
+            <!-- Colonne principale pour l'évaluation -->
+            <div class="evaluation-main">
+                <!-- Onglets synchronisés -->
+                <div class="synchronized-tabs">
+                    <div class="synchronized-tab active" data-tab="evaluation">
+                        <i class="fas fa-clipboard-list me-2"></i>
+                        Évaluation
+                    </div>
+                    <div class="synchronized-tab" data-tab="guide">
+                        <i class="fas fa-book me-2"></i>
+                        Guide d'Évaluation
+                    </div>
+                </div>
+
+                <!-- Contenu des onglets synchronisés -->
+                <div class="synchronized-content active" id="tab-evaluation">
+                    <!-- Le contenu de l'évaluation reste le même que précédemment -->
+                    <!-- ... (contenu de l'évaluation triphasée) ... -->
+                </div>
+
+                <!-- Guide Tab -->
+                <div class="synchronized-content" id="tab-guide">
+                    <!-- Le contenu du guide reste le même que précédemment -->
+                    <!-- ... (contenu du guide d'évaluation) ... -->
+                </div>
+            </div>
+
+            <!-- Sidebar avec onglets Fiche du Risque, KRI et Dispositifs de Maîtrise -->
+            <div class="fiche-sidebar">
+                <div class="fiche-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i>
+                        Informations du Risque
+                    </h4>
+                    <p class="mb-0 mt-1 opacity-75">{{ risque.reference }}</p>
+                </div>
+                
+                <!-- Onglets de la sidebar -->
+                <div class="sidebar-tabs">
+                    <div class="sidebar-tab active" data-tab="fiche">
+                        <i class="fas fa-file-alt me-1"></i>
+                        Fiche
+                    </div>
+                    {% if kri_associe %}
+                    <div class="sidebar-tab" data-tab="kri">
+                        <i class="fas fa-chart-line me-1"></i>
+                        KRI
+                    </div>
+                    {% endif %}
+                    <div class="sidebar-tab" data-tab="maitrise">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        Maîtrise
+                    </div>
+                </div>
+                
+                <!-- Contenu Fiche du Risque -->
+                <div class="sidebar-content active" id="sidebar-fiche">
+                    <div class="fiche-content">
+                        <!-- Informations générales -->
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-info-circle me-2"></i>
+                                Informations Générales
+                            </h5>
+                            <div class="mb-3">
+                                <strong>Référence:</strong><br>
+                                <span class="text-primary">{{ risque.reference }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Intitulé:</strong><br>
+                                {{ risque.intitule }}
+                            </div>
+                            <div class="mb-3">
+                                <strong>Catégorie:</strong><br>
+                                <span class="badge bg-secondary">{{ risque.categorie or 'Non classé' }}</span>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Type de risque:</strong><br>
+                                {{ risque.type_risque or 'Non spécifié' }}
+                            </div>
+                            <div class="mb-3">
+                                <strong>Processus concerné:</strong><br>
+                                {{ risque.processus_concerne or 'Non spécifié' }}
+                            </div>
+                            <div class="mb-3">
+                                <strong>Cartographie:</strong><br>
+                                {{ risque.cartographie.nom }}
+                            </div>
+                        </div>
+                        
+                        <!-- Description et analyse -->
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-search me-2"></i>
+                                Analyse du Risque
+                            </h5>
+                            <div class="mb-3">
+                                <strong>Description:</strong><br>
+                                <p class="mt-1">{{ risque.description or 'Non renseignée' }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Cause racine:</strong><br>
+                                <p class="mt-1">{{ risque.cause_racine or 'Non renseignée' }}</p>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Conséquences:</strong><br>
+                                <p class="mt-1">{{ risque.consequences or 'Non renseignées' }}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Évaluation en cours -->
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-chart-bar me-2"></i>
+                                Évaluation en Cours
+                            </h5>
+                            {% if evaluation_en_cours %}
+                            <div class="row text-center">
+                                <div class="col-4 mb-3">
+                                    <div class="card border-primary">
+                                        <div class="card-body py-2">
+                                            <strong class="d-block">Impact</strong>
+                                            <div class="h4 text-primary fw-bold" id="sidebarImpact">
+                                                {{ evaluation_en_cours.impact_conf or evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre or 0 }}
+                                            </div>
+                                            <small class="text-muted">
+                                                {% set impact_val = evaluation_en_cours.impact_conf or evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre %}
+                                                {{ get_niveau_impact(impact_val) if impact_val else 'Non évalué' }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-4 mb-3">
+                                    <div class="card border-warning">
+                                        <div class="card-body py-2">
+                                            <strong class="d-block">Probabilité</strong>
+                                            <div class="h4 text-warning fw-bold" id="sidebarProbability">
+                                                {{ evaluation_en_cours.probabilite_conf or evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre or 0 }}
+                                            </div>
+                                            <small class="text-muted">
+                                                {% set prob_val = evaluation_en_cours.probabilite_conf or evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre %}
+                                                {{ get_niveau_probabilite(prob_val) if prob_val else 'Non évalué' }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-4 mb-3">
+                                    <div class="card border-info">
+                                        <div class="card-body py-2">
+                                            <strong class="d-block">Maîtrise</strong>
+                                            <div class="h4 text-info fw-bold" id="sidebarMastery">
+                                                {{ evaluation_en_cours.niveau_maitrise_pre or 0 }}
+                                            </div>
+                                            <small class="text-muted">
+                                                {% set maitrise_val = evaluation_en_cours.niveau_maitrise_pre %}
+                                                {{ get_niveau_maitrise(maitrise_val) if maitrise_val else 'Non évalué' }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="text-center mt-2">
+                                <div class="h5 mb-1">Score: <span id="sidebarScore">{{ evaluation_en_cours.score_risque or 0 }}</span></div>
+                                {% if evaluation_en_cours.niveau_risque %}
+                                    {% set niveau_couleur = 'bg-success' if evaluation_en_cours.niveau_risque == 'Faible' else 'bg-warning' if evaluation_en_cours.niveau_risque == 'Moyen' else 'bg-danger' if evaluation_en_cours.niveau_risque == 'Élevé' else 'bg-dark' %}
+                                    <span class="badge {{ niveau_couleur }} fs-6" id="sidebarRiskLevel">{{ evaluation_en_cours.niveau_risque }}</span>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <div class="alert alert-info text-center">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Aucune évaluation en cours pour ce risque.
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Commentaires -->
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-comments me-2"></i>
+                                Commentaires
+                            </h5>
+                            <div class="mb-3">
+                                <strong>Pré-évaluation:</strong><br>
+                                <p class="mt-1 small" id="sidebarCommentPre">
+                                    {{ evaluation_en_cours.commentaire_pre_evaluation or 'Aucun commentaire' }}
+                                </p>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Validation:</strong><br>
+                                <p class="mt-1 small" id="sidebarCommentValidation">
+                                    {{ evaluation_en_cours.commentaire_validation or 'Aucun commentaire' }}
+                                </p>
+                            </div>
+                            <div class="mb-3">
+                                <strong>Confirmation:</strong><br>
+                                <p class="mt-1 small" id="sidebarCommentConfirmation">
+                                    {{ evaluation_en_cours.commentaire_confirmation or 'Aucun commentaire' }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Historique des évaluations -->
+                        {% if risque.evaluations %}
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-history me-2"></i>
+                                Historique
+                            </h5>
+                            <div class="list-group">
+                                {% for eval in risque.evaluations|sort(attribute='created_at', reverse=true) %}
+                                <div class="list-group-item">
+                                    <div class="d-flex w-100 justify-content-between">
+                                        <small class="text-muted">{{ eval.created_at.strftime('%d/%m/%Y') }}</small>
+                                        <span class="badge {% if eval.niveau_risque == 'Faible' %}bg-success{% elif eval.niveau_risque == 'Moyen' %}bg-warning{% elif eval.niveau_risque == 'Élevé' %}bg-danger{% else %}bg-dark{% endif %}">
+                                            {{ eval.score_risque }}
+                                        </span>
+                                    </div>
+                                    <p class="mb-1 small">{{ eval.niveau_risque }}</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Contenu KRI -->
+                {% if kri_associe %}
+                <div class="sidebar-content" id="sidebar-kri">
+                    <div class="fiche-content">
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-chart-line me-2"></i>
+                                Indicateur Clé de Risque (KRI)
+                            </h5>
+                            
+                            <div class="kri-indicator {% if kri_associe.derniere_mesure and kri_associe.derniere_mesure.valeur >= kri_associe.seuil_critique %}danger{% elif kri_associe.derniere_mesure and kri_associe.derniere_mesure.valeur >= kri_associe.seuil_alerte %}warning{% endif %}">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <strong>{{ kri_associe.nom }}</strong>
+                                    <span class="badge {% if kri_associe.est_actif %}bg-success{% else %}bg-secondary{% endif %}">
+                                        {{ 'Actif' if kri_associe.est_actif else 'Inactif' }}
+                                    </span>
+                                </div>
+                                
+                                <p class="small mb-2">{{ kri_associe.description or 'Aucune description' }}</p>
+                                
+                                <div class="row text-center mb-3">
+                                    <div class="col-4">
+                                        <small class="text-muted d-block">Unité</small>
+                                        <strong>{{ kri_associe.unite_mesure }}</strong>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-muted d-block">Fréquence</small>
+                                        <strong>{{ kri_associe.frequence_mesure }}</strong>
+                                    </div>
+                                    <div class="col-4">
+                                        <small class="text-muted d-block">Responsable</small>
+                                        <strong>{{ kri_associe.responsable_mesure.username if kri_associe.responsable_mesure else 'Non assigné' }}</strong>
+                                    </div>
+                                </div>
+                                
+                                {% if kri_associe.derniere_mesure %}
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <small>Dernière mesure</small>
+                                        <small>{{ kri_associe.derniere_mesure.date_mesure.strftime('%d/%m/%Y') }}</small>
+                                    </div>
+                                    <div class="kri-progress">
+                                        {% set pourcentage = (kri_associe.derniere_mesure.valeur / (kri_associe.seuil_critique or kri_associe.derniere_mesure.valeur * 1.5)) * 100 %}
+                                        <div class="kri-progress-bar {% if kri_associe.derniere_mesure.valeur >= kri_associe.seuil_critique %}danger{% elif kri_associe.derniere_mesure.valeur >= kri_associe.seuil_alerte %}warning{% else %}safe{% endif %}" 
+                                             style="width: {{ [pourcentage, 100]|min }}%">
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-between mt-1">
+                                        <small>Valeur: <strong>{{ "%.2f"|format(kri_associe.derniere_mesure.valeur) }}</strong></small>
+                                        {% if kri_associe.seuil_critique %}
+                                        <small>Seuil critique: {{ "%.2f"|format(kri_associe.seuil_critique) }}</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                
+                                <div class="alert {% if kri_associe.derniere_mesure.valeur >= kri_associe.seuil_critique %}alert-danger{% elif kri_associe.derniere_mesure.valeur >= kri_associe.seuil_alerte %}alert-warning{% else %}alert-success{% endif %} small mb-0">
+                                    <i class="fas {% if kri_associe.derniere_mesure.valeur >= kri_associe.seuil_critique %}fa-exclamation-triangle{% elif kri_associe.derniere_mesure.valeur >= kri_associe.seuil_alerte %}fa-exclamation-circle{% else %}fa-check-circle{% endif %} me-2"></i>
+                                    {% if kri_associe.derniere_mesure.valeur >= kri_associe.seuil_critique %}
+                                        Situation critique - Action immédiate requise
+                                    {% elif kri_associe.derniere_mesure.valeur >= kri_associe.seuil_alerte %}
+                                        Situation d'alerte - Surveillance renforcée
+                                    {% else %}
+                                        Situation normale
+                                    {% endif %}
+                                </div>
+                                {% else %}
+                                <div class="alert alert-info text-center">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Aucune mesure disponible
+                                </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Historique des mesures -->
+                            {% if kri_associe.mesures %}
+                            <div class="fiche-section">
+                                <h6>
+                                    <i class="fas fa-history me-2"></i>
+                                    Historique des Mesures
+                                </h6>
+                                <div class="list-group">
+                                    {% for mesure in kri_associe.mesures|sort(attribute='date_mesure', reverse=true)|batch(5)|first %}
+                                    <div class="list-group-item">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <small>{{ mesure.date_mesure.strftime('%d/%m/%Y') }}</small>
+                                            <strong class="{% if mesure.valeur >= kri_associe.seuil_critique %}text-danger{% elif mesure.valeur >= kri_associe.seuil_alerte %}text-warning{% else %}text-success{% endif %}">
+                                                {{ "%.2f"|format(mesure.valeur) }} {{ kri_associe.unite_mesure }}
+                                            </strong>
+                                        </div>
+                                        {% if mesure.commentaire %}
+                                        <small class="text-muted">{{ mesure.commentaire }}</small>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Contenu Dispositifs de Maîtrise -->
+                <div class="sidebar-content" id="sidebar-maitrise">
+                    <div class="fiche-content">
+                        <div class="fiche-section">
+                            <h5>
+                                <i class="fas fa-shield-alt me-2"></i>
+                                Dispositifs de Maîtrise
+                            </h5>
+                            
+                            {% if dispositifs_maitrise %}
+                                {% for dispositif in dispositifs_maitrise %}
+                                <div class="control-item">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <h6 class="mb-0">{{ dispositif.nom }}</h6>
+                                        <span class="control-status {% if dispositif.efficacite == 'efficace' %}effective{% elif dispositif.efficacite == 'partiel' %}partial{% else %}ineffective{% endif %}">
+                                            {{ dispositif.efficacite|title }}
+                                        </span>
+                                    </div>
+                                    
+                                    <p class="small mb-2">{{ dispositif.description or 'Aucune description' }}</p>
+                                    
+                                    <div class="row small text-muted">
+                                        <div class="col-6">
+                                            <i class="fas fa-user me-1"></i>
+                                            {{ dispositif.responsable.username if dispositif.responsable else 'Non assigné' }}
+                                        </div>
+                                        <div class="col-6 text-end">
+                                            <i class="fas fa-sync-alt me-1"></i>
+                                            {{ dispositif.frequence_controle or 'Non définie' }}
+                                        </div>
+                                    </div>
+                                    
+                                    {% if dispositif.dernier_controle %}
+                                    <div class="mt-2 pt-2 border-top">
+                                        <small class="text-muted">
+                                            Dernier contrôle: {{ dispositif.dernier_controle.date_controle.strftime('%d/%m/%Y') }}
+                                            - {{ dispositif.dernier_controle.statut }}
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="alert alert-info text-center">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Aucun dispositif de maîtrise défini pour ce risque.
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Actions d'amélioration -->
+                            <div class="fiche-section">
+                                <h6>
+                                    <i class="fas fa-tasks me-2"></i>
+                                    Actions d'Amélioration
+                                </h6>
+                                
+                                {% if actions_amelioration %}
+                                <div class="list-group">
+                                    {% for action in actions_amelioration %}
+                                    <div class="list-group-item">
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <strong class="mb-1">{{ action.description[:50] }}{% if action.description|length > 50 %}...{% endif %}</strong>
+                                            <span class="badge {% if action.statut == 'termine' %}bg-success{% elif action.statut == 'en_cours' %}bg-warning{% else %}bg-secondary{% endif %}">
+                                                {{ action.statut|title }}
+                                            </span>
+                                        </div>
+                                        <div class="d-flex w-100 justify-content-between">
+                                            <small>Échéance: {{ action.date_echeance.strftime('%d/%m/%Y') if action.date_echeance else 'Non définie' }}</small>
+                                            <small>{{ action.responsable.username if action.responsable else 'Non assigné' }}</small>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <p class="small text-muted text-center">Aucune action d'amélioration planifiée.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize ratings from form values
+            initializeRatings();
+            
+            // Phase navigation
+            document.querySelectorAll('.phase-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const phaseId = this.getAttribute('data-phase');
+                    showPhase(phaseId);
+                });
+            });
+
+            // Tab navigation synchronisée
+            document.querySelectorAll('.synchronized-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    showTab(tabId);
+                });
+            });
+
+            // Sidebar tab navigation
+            document.querySelectorAll('.sidebar-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    showSidebarTab(tabId);
+                });
+            });
+
+            // Rating bar functionality
+            initializeRatingBars();
+
+            // Matrix cell clicks
+            initializeMatrix();
+
+            // Écouteurs pour les ajustements de validation
+            initializeValidationAdjustments();
+
+            function initializeRatings() {
+                // Set initial values from form
+                const impactValue = document.getElementById('impactInput').value;
+                const probabilityValue = document.getElementById('probabilityInput').value;
+                const masteryValue = document.getElementById('masteryInput').value;
+
+                if (impactValue) {
+                    selectRatingOption('impactBar', impactValue);
+                }
+                if (probabilityValue) {
+                    selectRatingOption('probabilityBar', probabilityValue);
+                }
+                if (masteryValue) {
+                    selectRatingOption('masteryBar', masteryValue);
+                }
+
+                updateScore();
+            }
+
+            function initializeRatingBars() {
+                document.querySelectorAll('.rating-bar').forEach(bar => {
+                    bar.querySelectorAll('.rating-option').forEach(option => {
+                        option.addEventListener('click', function() {
+                            const barId = this.parentElement.id;
+                            const value = this.getAttribute('data-value');
+                            
+                            selectRatingOption(barId, value);
+                            updateScore();
+                            
+                            // If this is impact or probability, update matrix
+                            if (barId === 'impactBar' || barId === 'probabilityBar') {
+                                updateMatrix();
+                            }
+                        });
+                    });
+                });
+            }
+
+            function selectRatingOption(barId, value) {
+                const bar = document.getElementById(barId);
+                bar.querySelectorAll('.rating-option').forEach(option => {
+                    option.classList.remove('selected');
+                    if (option.getAttribute('data-value') === value) {
+                        option.classList.add('selected');
+                    }
+                });
+
+                // Update hidden input
+                const inputId = barId.replace('Bar', 'Input');
+                document.getElementById(inputId).value = value;
+            }
+
+            function initializeMatrix() {
+                document.querySelectorAll('.risk-cell').forEach(cell => {
+                    cell.addEventListener('click', function() {
+                        const impact = this.getAttribute('data-impact');
+                        const probability = this.getAttribute('data-probability');
+                        
+                        // Update rating bars
+                        selectRatingOption('impactBar', impact);
+                        selectRatingOption('probabilityBar', probability);
+                        
+                        // Update hidden inputs
+                        document.getElementById('impactInput').value = impact;
+                        document.getElementById('probabilityInput').value = probability;
+                        
+                        updateScore();
+                        updateMatrix();
+                    });
+                });
+            }
+
+            function updateMatrix() {
+                const impact = document.getElementById('impactInput').value;
+                const probability = document.getElementById('probabilityInput').value;
+                
+                // Remove active class from all cells
+                document.querySelectorAll('.risk-cell').forEach(cell => {
+                    cell.classList.remove('active');
+                });
+                
+                // Add active class to current cell
+                if (impact && probability) {
+                    const activeCell = document.querySelector(`.risk-cell[data-impact="${impact}"][data-probability="${probability}"]`);
+                    if (activeCell) {
+                        activeCell.classList.add('active');
+                    }
+                }
+            }
+
+            function initializeValidationAdjustments() {
+                // Écouteurs pour les ajustements de validation
+                const impactValSelect = document.querySelector('select[name="impact_val"]');
+                const probabiliteValSelect = document.querySelector('select[name="probabilite_val"]');
+                
+                if (impactValSelect) {
+                    impactValSelect.addEventListener('change', updateFinalScore);
+                }
+                if (probabiliteValSelect) {
+                    probabiliteValSelect.addEventListener('change', updateFinalScore);
+                }
+            }
+
+            function updateScore() {
+                const impact = parseInt(document.getElementById('impactInput').value) || 0;
+                const probability = parseInt(document.getElementById('probabilityInput').value) || 0;
+                const score = impact * probability;
+                
+                document.getElementById('currentScore').textContent = score;
+                
+                // Update risk level
+                const riskLevel = document.getElementById('riskLevel');
+                let levelText = 'Non calculé';
+                let levelClass = 'bg-secondary';
+                
+                if (score > 0) {
+                    if (score <= 4) {
+                        levelText = 'Faible';
+                        levelClass = 'bg-success';
+                    } else if (score <= 10) {
+                        levelText = 'Moyen';
+                        levelClass = 'bg-warning';
+                    } else if (score <= 16) {
+                        levelText = 'Élevé';
+                        levelClass = 'bg-danger';
+                    } else {
+                        levelText = 'Critique';
+                        levelClass = 'bg-dark';
+                    }
+                }
+                
+                riskLevel.innerHTML = `<span class="badge ${levelClass}">${levelText}</span>`;
+                
+                // Synchroniser avec la sidebar
+                updateSidebar(impact, probability, score, levelText, levelClass);
+            }
+
+            function updateFinalScore() {
+                // Récupérer les valeurs d'ajustement de validation
+                const impactVal = parseInt(document.querySelector('select[name="impact_val"]').value) || 0;
+                const probabiliteVal = parseInt(document.querySelector('select[name="probabilite_val"]').value) || 0;
+                
+                // Récupérer les valeurs de pré-évaluation
+                const impactPre = parseInt(document.getElementById('impactInput').value) || 0;
+                const probabilitePre = parseInt(document.getElementById('probabilityInput').value) || 0;
+                
+                // Utiliser les valeurs ajustées si elles sont définies, sinon les valeurs de pré-évaluation
+                const finalImpact = impactVal > 0 ? impactVal : impactPre;
+                const finalProbability = probabiliteVal > 0 ? probabiliteVal : probabilitePre;
+                
+                const finalScore = finalImpact * finalProbability;
+                
+                // Mettre à jour l'affichage du score final
+                document.getElementById('finalScore').textContent = finalScore;
+                
+                // Mettre à jour le niveau de risque final
+                const finalRiskLevel = document.getElementById('finalRiskLevel');
+                let levelText = 'Non calculé';
+                let levelClass = 'bg-secondary';
+                
+                if (finalScore > 0) {
+                    if (finalScore <= 4) {
+                        levelText = 'Faible';
+                        levelClass = 'bg-success';
+                    } else if (finalScore <= 10) {
+                        levelText = 'Moyen';
+                        levelClass = 'bg-warning';
+                    } else if (finalScore <= 16) {
+                        levelText = 'Élevé';
+                        levelClass = 'bg-danger';
+                    } else {
+                        levelText = 'Critique';
+                        levelClass = 'bg-dark';
+                    }
+                }
+                
+                finalRiskLevel.innerHTML = `<span class="badge ${levelClass}">${levelText}</span>`;
+                
+                // Synchroniser avec la sidebar
+                updateSidebar(finalImpact, finalProbability, finalScore, levelText, levelClass);
+            }
+
+            function updateSidebar(impact, probability, score, levelText, levelClass) {
+                // Mettre à jour les valeurs dans la sidebar
+                document.getElementById('sidebarImpact').textContent = impact;
+                document.getElementById('sidebarProbability').textContent = probability;
+                document.getElementById('sidebarScore').textContent = score;
+                document.getElementById('sidebarRiskLevel').textContent = levelText;
+                document.getElementById('sidebarRiskLevel').className = `badge ${levelClass} fs-6`;
+                
+                // Mettre à jour le header
+                document.getElementById('headerScore').textContent = score;
+            }
+
+            function showPhase(phaseId) {
+                // Hide all phases
+                document.querySelectorAll('.phase-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Show selected phase
+                const targetPhase = document.getElementById(phaseId);
+                if (targetPhase) {
+                    targetPhase.classList.add('active');
+                }
+                
+                // Recalculer les scores si on est en phase 2
+                if (phaseId === 'phase2') {
+                    updateFinalScore();
+                }
+            }
+
+            function showTab(tabId) {
+                // Deactivate all tabs
+                document.querySelectorAll('.synchronized-tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Hide all tab contents
+                document.querySelectorAll('.synchronized-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Activate selected tab
+                const targetTab = document.querySelector(`.synchronized-tab[data-tab="${tabId}"]`);
+                if (targetTab) {
+                    targetTab.classList.add('active');
+                }
+                
+                // Show selected tab content
+                const targetContent = document.getElementById(`tab-${tabId}`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                }
+            }
+
+            function showSidebarTab(tabId) {
+                // Deactivate all sidebar tabs
+                document.querySelectorAll('.sidebar-tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Hide all sidebar contents
+                document.querySelectorAll('.sidebar-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Activate selected sidebar tab
+                const targetTab = document.querySelector(`.sidebar-tab[data-tab="${tabId}"]`);
+                if (targetTab) {
+                    targetTab.classList.add('active');
+                }
+                
+                // Show selected sidebar content
+                const targetContent = document.getElementById(`sidebar-${tabId}`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                }
+            }
+
+            // Initial matrix update
+            updateMatrix();
+            
+            // Initial final score calculation
+            updateFinalScore();
+        });
+
+        function navigateToRisk(riskId) {
+            if (riskId && riskId !== '') {
+                window.location.href = `/risque/${riskId}/evaluation-triphase`;
+            }
+        }
+    </script>
+</body>
+</html>

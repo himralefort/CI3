@@ -1,0 +1,1252 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+/* Variables spécifiques Veille */
+:root {
+    --veille-primary: #2c5aa0;
+    --veille-success: #28a745;
+    --veille-warning: #ffc107;
+    --veille-danger: #dc3545;
+    --veille-secondary: #6c757d;
+}
+
+/* Header Modern */
+.modern-header {
+    background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+    color: white;
+    padding: 3rem 0 4rem 0;
+    margin: -2rem -2rem 3rem -2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.header-badge {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.header-subtitle {
+    font-size: 1.1rem;
+    opacity: 0.9;
+    margin-bottom: 0;
+}
+
+.btn-creator {
+    background: rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: white;
+    padding: 1rem 2rem;
+    border-radius: 16px;
+    text-decoration: none;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.3s ease;
+}
+
+.btn-creator:hover {
+    background: rgba(255, 255, 255, 0.3);
+    transform: translateY(-2px);
+    color: white;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+}
+
+.header-shape {
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    right: 0;
+    height: 100px;
+    background: linear-gradient(to bottom right, transparent 49%, #f8fafc 50%);
+}
+
+/* Cartes de statistiques */
+.stat-card {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border: 1px solid #f0f0f0;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+}
+
+.stat-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+}
+
+.stat-icon.primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+.stat-icon.success { background: linear-gradient(135deg, #28a745 0%, #20c997 100%); }
+.stat-icon.warning { background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%); }
+.stat-icon.danger { background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); }
+
+.stat-number {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #2c3e50;
+    line-height: 1;
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.85rem;
+    color: #6c757d;
+    font-weight: 600;
+}
+
+/* Filtres */
+.filter-panel {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    margin-bottom: 2rem;
+    overflow: hidden;
+}
+
+.filter-header {
+    background: #f8f9fa;
+    padding: 1.25rem 1.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.filter-content {
+    padding: 1.5rem;
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.search-box-modern {
+    position: relative;
+    flex: 1;
+    min-width: 300px;
+}
+
+.search-box-modern i {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #6c757d;
+    z-index: 2;
+}
+
+.search-box-modern input {
+    width: 100%;
+    padding: 1rem 1rem 1rem 3rem;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    font-size: 1rem;
+    transition: all 0.3s ease;
+    background: #f8f9fa;
+}
+
+.search-box-modern input:focus {
+    background: white;
+    border-color: #667eea;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    outline: none;
+}
+
+.filter-buttons {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.filter-btn {
+    background: #f8f9fa;
+    border: 2px solid #e9ecef;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    font-weight: 600;
+    color: #6c757d;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.filter-btn:hover,
+.filter-btn.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: #667eea;
+    transform: translateY(-1px);
+}
+
+/* Cartes modernes */
+.card-modern {
+    background: white;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.3s ease;
+    border: 1px solid #f0f0f0;
+    overflow: hidden;
+}
+
+.card-modern:hover {
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.12);
+    transform: translateY(-2px);
+}
+
+.card-header-modern {
+    padding: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e9ecef;
+    background: #f8f9fa;
+}
+
+.header-icon-sm {
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.badge-modern {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Tableau moderne */
+.table-modern-container {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e9ecef;
+}
+
+.table-modern {
+    width: 100%;
+    margin: 0;
+    background: white;
+}
+
+.table-modern th {
+    background: #f8f9fa;
+    padding: 1rem;
+    font-weight: 600;
+    color: #2c3e50;
+    border-bottom: 2px solid #e9ecef;
+    text-transform: uppercase;
+    font-size: 0.8rem;
+    letter-spacing: 0.5px;
+}
+
+.table-modern td {
+    padding: 1rem;
+    border-bottom: 1px solid #e9ecef;
+    vertical-align: top;
+}
+
+.veille-row:hover {
+    background: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+/* Styles spécifiques pour la veille réglementaire */
+.veille-title {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.25rem;
+}
+
+.veille-description {
+    font-size: 0.85rem;
+    color: #6c757d;
+    line-height: 1.4;
+}
+
+.veille-reference {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: #495057;
+}
+
+.type-badge {
+    background: #e9ecef;
+    color: #495057;
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    font-weight: 500;
+}
+
+.organisme {
+    font-size: 0.9rem;
+    color: #6c757d;
+}
+
+.date-cell {
+    font-size: 0.9rem;
+    color: #495057;
+}
+
+/* Badges de statut */
+.status-badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.status-badge.success { background: #d4edda; color: #155724; }
+.status-badge.warning { background: #fff3cd; color: #856404; }
+.status-badge.danger { background: #f8d7da; color: #721c24; }
+.status-badge.secondary { background: #e2e3e5; color: #383d41; }
+
+/* Badges d'impact */
+.impact-badge {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.impact-badge.high { background: #f8d7da; color: #721c24; }
+.impact-badge.medium { background: #fff3cd; color: #856404; }
+.impact-badge.low { background: #d1ecf1; color: #0c5460; }
+.impact-badge { background: #e2e3e5; color: #383d41; }
+
+/* Boutons d'action */
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+
+.btn-action {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    color: white;
+}
+
+.btn-action.view { background: #28a745; }
+.btn-action.tasks { background: #17a2b8; }
+.btn-action:hover {
+    transform: scale(1.1);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+/* État vide */
+.empty-state-modern {
+    text-align: center;
+    padding: 3rem 2rem;
+    color: #6c757d;
+}
+
+.empty-icon {
+    font-size: 4rem;
+    color: #dee2e6;
+    margin-bottom: 1.5rem;
+}
+
+.empty-content h3 {
+    color: #495057;
+    margin-bottom: 1rem;
+}
+
+.btn-primary-modern {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    transition: all 0.3s ease;
+    border: none;
+}
+
+.btn-primary-modern:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
+    color: white;
+}
+
+/* Alertes */
+.alert-card {
+    background: white;
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border-left: 4px solid;
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+}
+
+.alert-card.danger {
+    border-left-color: var(--veille-danger);
+    background: linear-gradient(135deg, #fff, #f8d7da10);
+}
+
+.alert-icon {
+    width: 50px;
+    height: 50px;
+    background: var(--veille-danger);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.25rem;
+}
+
+.alert-content h5 {
+    color: #721c24;
+    margin-bottom: 1rem;
+}
+
+.alert-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.alert-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border-left: 3px solid var(--veille-danger);
+}
+
+.alert-text {
+    flex: 1;
+    color: #495057;
+}
+
+.alert-badge {
+    background: var(--veille-danger);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Modals */
+.modern-modal {
+    border-radius: 16px;
+    border: none;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.modern-modal .modal-header {
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-bottom: 1px solid #dee2e6;
+    border-radius: 16px 16px 0 0;
+    padding: 1.5rem;
+}
+
+.modern-modal .modal-body {
+    padding: 1.5rem;
+}
+
+.info-group {
+    margin-bottom: 1.5rem;
+}
+
+.info-group label {
+    display: block;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.info-group p {
+    margin: 0;
+    color: #495057;
+    line-height: 1.5;
+}
+
+.description-text {
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: 8px;
+    border-left: 4px solid var(--veille-primary);
+    line-height: 1.6;
+}
+
+.impact-display {
+    padding: 1rem;
+    border-radius: 8px;
+    background: #f8f9fa;
+}
+
+.impact-high, .impact-medium, .impact-low, .impact-unknown {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-weight: 600;
+}
+
+.impact-high { color: #721c24; }
+.impact-medium { color: #856404; }
+.impact-low { color: #155724; }
+.impact-unknown { color: #6c757d; }
+
+/* Sections d'actions */
+.actions-section {
+    margin-bottom: 2rem;
+}
+
+.section-title {
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #e9ecef;
+}
+
+.actions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.action-item {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 1.25rem;
+    border-left: 4px solid #e9ecef;
+    transition: all 0.3s ease;
+}
+
+.action-item:hover {
+    background: white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.action-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.action-header h6 {
+    margin: 0;
+    color: #2c3e50;
+    flex: 1;
+    margin-right: 1rem;
+}
+
+.action-status {
+    padding: 0.35rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.action-status.termine { background: #d4edda; color: #155724; }
+.action-status.en_cours { background: #fff3cd; color: #856404; }
+.action-status.a_faire { background: #d1ecf1; color: #0c5460; }
+.action-status.retarde { background: #f8d7da; color: #721c24; }
+
+.action-details {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+}
+
+.detail-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: #6c757d;
+}
+
+.detail-item i {
+    width: 16px;
+    color: var(--veille-primary);
+}
+
+.action-comment {
+    background: white;
+    padding: 0.75rem;
+    border-radius: 6px;
+    border-left: 3px solid var(--veille-primary);
+    font-size: 0.85rem;
+    color: #495057;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.action-comment i {
+    color: var(--veille-primary);
+    margin-top: 0.1rem;
+}
+
+.empty-actions {
+    text-align: center;
+    padding: 2rem;
+    color: #6c757d;
+}
+
+.empty-actions i {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.new-action-section {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 2px dashed #dee2e6;
+}
+
+.action-form .form-group {
+    margin-bottom: 1.5rem;
+}
+
+.modern-select, .modern-input {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 0.75rem;
+    transition: all 0.3s ease;
+}
+
+.modern-select:focus, .modern-input:focus {
+    border-color: var(--veille-primary);
+    box-shadow: 0 0 0 3px rgba(44, 90, 160, 0.1);
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+    margin-top: 2rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .modern-header {
+        padding: 2rem 0 3rem 0;
+        margin: -1rem -1rem 2rem -1rem;
+    }
+    
+    .header-content {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .filter-content {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    
+    .search-box-modern {
+        min-width: auto;
+    }
+    
+    .action-header {
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    
+    .action-details {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .form-actions {
+        flex-direction: column;
+    }
+    
+    .alert-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+    
+    .table-modern {
+        font-size: 0.8rem;
+    }
+    
+    .table-modern th,
+    .table-modern td {
+        padding: 0.5rem;
+    }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header Modern -->
+<div class="modern-header">
+    <div class="container-fluid">
+        <div class="row align-items-center">
+            <div class="col">
+                <div class="header-content">
+                    <div class="header-badge">
+                        <i class="fas fa-balance-scale"></i>
+                        CONFORMITÉ RÉGLEMENTAIRE
+                    </div>
+                    <h1 class="display-5 fw-bold text-white mb-2">Veille Réglementaire</h1>
+                    <p class="header-subtitle">Surveillez et respectez vos obligations légales</p>
+                </div>
+            </div>
+            <div class="col-auto">
+                <a href="{{ url_for('nouvelle_veille') }}" class="btn-creator">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Nouvelle Veille</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="header-shape"></div>
+</div>
+
+<div class="container-fluid py-4">
+    <!-- Tableau de bord conformité -->
+    <div class="row mb-5">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ "%.1f"|format(rapport.taux_conformite) }}%</div>
+                    <div class="stat-label">Taux de Conformité</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <i class="fas fa-clipboard-check"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ rapport.actions_terminees }}</div>
+                    <div class="stat-label">Actions Terminées</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon warning">
+                    <i class="fas fa-spinner"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ rapport.actions_en_cours }}</div>
+                    <div class="stat-label">Actions en Cours</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                </div>
+                <div class="stat-content">
+                    <div class="stat-number">{{ rapport.actions_retardees }}</div>
+                    <div class="stat-label">Actions Retardées</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Actions en Retard -->
+    {% if rapport.actions_en_retard %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert-card danger">
+                <div class="alert-icon">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="alert-content">
+                    <h5>Actions en Retard</h5>
+                    <div class="alert-items">
+                        {% for item in rapport.actions_en_retard %}
+                        <div class="alert-item">
+                            <span class="alert-text">{{ item.action.description }}</span>
+                            <span class="alert-badge">{{ item.jours_retard }} jours de retard</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Filtres et Recherche -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="filter-panel">
+                <div class="filter-header">
+                    <i class="fas fa-filter"></i>
+                    <span>Filtres & Recherche</span>
+                </div>
+                <div class="filter-content">
+                    <div class="search-box-modern">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="searchVeille" placeholder="Rechercher une réglementation...">
+                    </div>
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">Toutes</button>
+                        <button class="filter-btn" data-filter="en_vigueur">En vigueur</button>
+                        <button class="filter-btn" data-filter="projet">Projets</button>
+                        <button class="filter-btn" data-filter="eleve">Impact Élevé</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des Veilles -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card-modern">
+                <div class="card-header-modern">
+                    <div class="d-flex align-items-center">
+                        <div class="header-icon-sm">
+                            <i class="fas fa-list"></i>
+                        </div>
+                        <h5 class="mb-0 ms-2">Réglementations Suivies</h5>
+                    </div>
+                    <div class="card-actions">
+                        <span class="badge-modern">{{ veilles|length }} réglementations</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if veilles %}
+                    <div class="table-modern-container">
+                        <table class="table-modern" id="veilleTable">
+                            <thead>
+                                <tr>
+                                    <th>Titre</th>
+                                    <th>Référence</th>
+                                    <th>Type</th>
+                                    <th>Organisme</th>
+                                    <th>Date Application</th>
+                                    <th>Statut</th>
+                                    <th>Impact</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for veille in veilles %}
+                                <tr class="veille-row" data-statut="{{ veille.statut }}" data-impact="{{ veille.impact_estime }}">
+                                    <td>
+                                        <div class="veille-title">{{ veille.titre }}</div>
+                                        {% if veille.description %}
+                                        <div class="veille-description">{{ veille.description|truncate(100) }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="veille-reference">{{ veille.reference or '-' }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="type-badge">{{ veille.type_reglementation }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="organisme">{{ veille.organisme_emetteur or '-' }}</span>
+                                    </td>
+                                    <td>
+                                        <div class="date-cell">
+                                            {% if veille.date_application %}
+                                            {{ veille.date_application.strftime('%d/%m/%Y') }}
+                                            {% else %}
+                                            <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if veille.statut == 'en_vigueur' %}
+                                        <span class="status-badge success">En vigueur</span>
+                                        {% elif veille.statut == 'projet' %}
+                                        <span class="status-badge warning">Projet</span>
+                                        {% elif veille.statut == 'abroge' %}
+                                        <span class="status-badge danger">Abrogé</span>
+                                        {% else %}
+                                        <span class="status-badge secondary">{{ veille.statut }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if veille.impact_estime == 'eleve' %}
+                                        <span class="impact-badge high">Élevé</span>
+                                        {% elif veille.impact_estime == 'moyen' %}
+                                        <span class="impact-badge medium">Moyen</span>
+                                        {% elif veille.impact_estime == 'faible' %}
+                                        <span class="impact-badge low">Faible</span>
+                                        {% else %}
+                                        <span class="impact-badge">Non évalué</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <button class="btn-action view" 
+                                                    data-bs-toggle="modal" 
+                                                    data-bs-target="#detailVeilleModal{{ veille.id }}"
+                                                    title="Voir détails">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn-action tasks"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#actionModal{{ veille.id }}"
+                                                    title="Actions">
+                                                <i class="fas fa-tasks"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state-modern">
+                        <div class="empty-icon">
+                            <i class="fas fa-balance-scale"></i>
+                        </div>
+                        <div class="empty-content">
+                            <h3>Aucune veille réglementaire</h3>
+                            <p>Commencez par ajouter les réglementations applicables à votre organisation.</p>
+                            <a href="{{ url_for('nouvelle_veille') }}" class="btn-primary-modern">
+                                <i class="fas fa-plus-circle"></i>
+                                Ajouter une veille
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modals pour chaque veille -->
+{% for veille in veilles %}
+<!-- Modal Détail Veille -->
+<div class="modal fade" id="detailVeilleModal{{ veille.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modern-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">{{ veille.titre }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="info-group">
+                            <label>Référence</label>
+                            <p>{{ veille.reference or '-' }}</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Type</label>
+                            <p>{{ veille.type_reglementation }}</p>
+                        </div>
+                        <div class="info-group">
+                            <label>Organisme émetteur</label>
+                            <p>{{ veille.organisme_emetteur or '-' }}</p>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="info-group">
+                            <label>Date publication</label>
+                            <p>
+                                {% if veille.date_publication %}
+                                {{ veille.date_publication.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="info-group">
+                            <label>Date application</label>
+                            <p>
+                                {% if veille.date_application %}
+                                {{ veille.date_application.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="info-group">
+                            <label>Statut</label>
+                            <p>
+                                {% if veille.statut == 'en_vigueur' %}
+                                <span class="status-badge success">En vigueur</span>
+                                {% elif veille.statut == 'projet' %}
+                                <span class="status-badge warning">Projet</span>
+                                {% elif veille.statut == 'abroge' %}
+                                <span class="status-badge danger">Abrogé</span>
+                                {% else %}
+                                <span class="status-badge secondary">{{ veille.statut }}</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-group">
+                    <label>Description</label>
+                    <p class="description-text">{{ veille.description or 'Aucune description' }}</p>
+                </div>
+                
+                <div class="info-group">
+                    <label>Impact estimé</label>
+                    <div class="impact-display">
+                        {% if veille.impact_estime == 'eleve' %}
+                        <div class="impact-high">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>Impact Élevé - Impact significatif sur les opérations</span>
+                        </div>
+                        {% elif veille.impact_estime == 'moyen' %}
+                        <div class="impact-medium">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Impact Moyen - Adaptation modérée nécessaire</span>
+                        </div>
+                        {% elif veille.impact_estime == 'faible' %}
+                        <div class="impact-low">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Impact Faible - Adaptation mineure</span>
+                        </div>
+                        {% else %}
+                        <div class="impact-unknown">
+                            <i class="fas fa-question-circle"></i>
+                            <span>Impact non évalué</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Actions -->
+<div class="modal fade" id="actionModal{{ veille.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modern-modal">
+            <div class="modal-header">
+                <h5 class="modal-title">Plan d'Action - {{ veille.titre }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="actions-section">
+                    <h6 class="section-title">Actions de conformité</h6>
+                    {% if veille.actions %}
+                    <div class="actions-list">
+                        {% for action in veille.actions %}
+                        <div class="action-item">
+                            <div class="action-header">
+                                <h6>{{ action.description }}</h6>
+                                <span class="action-status {{ action.statut }}">
+                                    {{ action.statut|title }}
+                                </span>
+                            </div>
+                            <div class="action-details">
+                                <div class="detail-item">
+                                    <i class="fas fa-user"></i>
+                                    <span>{{ action.responsable.username }}</span>
+                                </div>
+                                <div class="detail-item">
+                                    <i class="fas fa-calendar"></i>
+                                    <span>Échéance: {{ action.date_echeance.strftime('%d/%m/%Y') }}</span>
+                                </div>
+                                {% if action.date_accomplissement %}
+                                <div class="detail-item">
+                                    <i class="fas fa-check"></i>
+                                    <span>Réalisé le: {{ action.date_accomplissement.strftime('%d/%m/%Y') }}</span>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% if action.commentaire %}
+                            <div class="action-comment">
+                                <i class="fas fa-comment"></i>
+                                {{ action.commentaire }}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="empty-actions">
+                        <i class="fas fa-tasks"></i>
+                        <p>Aucune action définie pour cette réglementation</p>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="new-action-section">
+                    <h6 class="section-title">Nouvelle Action</h6>
+                    <form action="{{ url_for('ajouter_action_conformite', veille_id=veille.id) }}" method="POST" class="action-form">
+                        <div class="form-group">
+                            <label class="form-label">Description de l'action *</label>
+                            <textarea class="form-control" name="description" rows="3" required 
+                                      placeholder="Décrivez l'action à mettre en œuvre..."></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">Responsable *</label>
+                                    <select class="form-select modern-select" name="responsable_id" required>
+                                        <option value="">Sélectionnez un responsable...</option>
+                                        {% for user in users %}
+                                        <option value="{{ user.id }}">{{ user.username }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label">Date d'échéance *</label>
+                                    <input type="date" class="form-control modern-input" name="date_echeance" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-plus-circle"></i> Ajouter l'action
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filtrage des veilles
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const searchInput = document.getElementById('searchVeille');
+    const veilleRows = document.querySelectorAll('.veille-row');
+    
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const filter = this.getAttribute('data-filter');
+            
+            // Mise à jour des boutons actifs
+            filterButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            filterVeilles(filter, searchInput.value);
+        });
+    });
+    
+    // Recherche en temps réel
+    searchInput.addEventListener('input', function() {
+        const activeFilter = document.querySelector('.filter-btn.active').getAttribute('data-filter');
+        filterVeilles(activeFilter, this.value);
+    });
+    
+    function filterVeilles(filter, searchTerm) {
+        veilleRows.forEach(row => {
+            const statut = row.getAttribute('data-statut');
+            const impact = row.getAttribute('data-impact');
+            const title = row.querySelector('.veille-title').textContent.toLowerCase();
+            const description = row.querySelector('.veille-description')?.textContent.toLowerCase() || '';
+            
+            let show = true;
+            
+            // Filtre par type
+            if (filter === 'en_vigueur') {
+                show = statut === 'en_vigueur';
+            } else if (filter === 'projet') {
+                show = statut === 'projet';
+            } else if (filter === 'eleve') {
+                show = impact === 'eleve';
+            }
+            
+            // Filtre par recherche
+            if (show && searchTerm) {
+                const term = searchTerm.toLowerCase();
+                show = title.includes(term) || description.includes(term);
+            }
+            
+            row.style.display = show ? '' : 'none';
+        });
+    }
+    
+    // Animation des lignes
+    veilleRows.forEach(row => {
+        row.addEventListener('mouseenter', function() {
+            this.style.transform = 'translateX(5px)';
+        });
+        
+        row.addEventListener('mouseleave', function() {
+            this.style.transform = 'translateX(0)';
+        });
+    });
+});
+</script>
+{% endblock %}

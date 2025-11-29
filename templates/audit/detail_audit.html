@@ -1,0 +1,1671 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-clipboard-check me-2"></i>
+            Audit {{ audit.reference }} - {{ audit.titre }}
+        </h2>
+        <div>
+            <a href="{{ url_for('liste_audits') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Retour
+            </a>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalRapport">
+                <i class="fas fa-file-pdf me-1"></i> Rapport
+            </button>
+        </div>
+    </div>
+
+    <!-- Alertes et notifications -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <!-- Statistiques rapides -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ audit.constatations|length }}</h4>
+                            <small>Constatations</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-exclamation-triangle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ audit.recommandations|length }}</h4>
+                            <small>Recommandations</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-lightbulb fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ audit.plans_action|length }}</h4>
+                            <small>Plans d'Action</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-tasks fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ audit.plans_action|selectattr('statut', 'equalto', 'termine')|list|length }}</h4>
+                            <small>Plans Terminés</small>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Navigation par onglets -->
+    <ul class="nav nav-tabs mb-4" id="auditTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="info-tab" data-bs-toggle="tab" data-bs-target="#info" type="button" role="tab">
+                <i class="fas fa-info-circle me-1"></i>Informations
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="constatations-tab" data-bs-toggle="tab" data-bs-target="#constatations" type="button" role="tab">
+                <i class="fas fa-exclamation-triangle me-1"></i>Constatations
+                <span class="badge bg-danger ms-1">{{ audit.constatations|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="recommandations-tab" data-bs-toggle="tab" data-bs-target="#recommandations" type="button" role="tab">
+                <i class="fas fa-lightbulb me-1"></i>Recommandations
+                <span class="badge bg-warning ms-1">{{ audit.recommandations|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="plans-action-tab" data-bs-toggle="tab" data-bs-target="#plans-action" type="button" role="tab">
+                <i class="fas fa-tasks me-1"></i>Plans d'Action
+                <span class="badge bg-success ms-1">{{ audit.plans_action|length }}</span>
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="risques-tab" data-bs-toggle="tab" data-bs-target="#risques" type="button" role="tab">
+                <i class="fas fa-bug me-1"></i>Risques Associés
+                <span class="badge bg-info ms-1">{{ risques_dissociables }}</span>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="auditTabsContent">
+        <!-- Onglet Informations -->
+        <div class="tab-pane fade show active" id="info" role="tabpanel">
+            <div class="row">
+                <div class="col-md-8">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">Informations Générales</h5>
+                            <span class="badge bg-{{ 'success' if audit.statut == 'termine' else 'warning' if audit.statut == 'en_cours' else 'info' if audit.statut == 'planifie' else 'secondary' }}">
+                                {{ audit.statut|upper }}
+                            </span>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Référence :</strong></td>
+                                            <td>{{ audit.reference }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Titre :</strong></td>
+                                            <td>{{ audit.titre }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Type :</strong></td>
+                                            <td>
+                                                <span class="badge bg-primary">{{ audit.type_audit }}</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Responsable :</strong></td>
+                                            <td>
+                                                {% if audit.responsable %}
+                                                    <span class="badge bg-secondary">{{ audit.responsable.username }}</span>
+                                                {% else %}
+                                                    <span class="text-muted">Non assigné</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td><strong>Date début :</strong></td>
+                                            <td>
+                                                {% if audit.date_debut_prevue %}
+                                                    {{ audit.date_debut_prevue.strftime('%d/%m/%Y') }}
+                                                {% else %}
+                                                    <span class="text-muted">Non définie</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Date fin :</strong></td>
+                                            <td>
+                                                {% if audit.date_fin_prevue %}
+                                                    {{ audit.date_fin_prevue.strftime('%d/%m/%Y') }}
+                                                {% else %}
+                                                    <span class="text-muted">Non définie</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Processus :</strong></td>
+                                            <td>
+                                                {% if audit.processus %}
+                                                    <span class="badge bg-info">{{ audit.processus.nom }}</span>
+                                                {% else %}
+                                                    <span class="text-muted">Non spécifié</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Créé le :</strong></td>
+                                            <td>{{ audit.created_at.strftime('%d/%m/%Y à %H:%M') }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            {% if audit.description %}
+                            <div class="mt-3">
+                                <strong>Description :</strong>
+                                <p class="mt-2 p-3 bg-light rounded">{{ audit.description }}</p>
+                            </div>
+                            {% endif %}
+
+                            {% if audit.portee %}
+                            <div class="mt-3">
+                                <strong>Portée :</strong>
+                                <p class="mt-2 p-3 bg-light rounded">{{ audit.portee }}</p>
+                            </div>
+                            {% endif %}
+
+                            {% if audit.objectifs %}
+                            <div class="mt-3">
+                                <strong>Objectifs :</strong>
+                                <p class="mt-2 p-3 bg-light rounded">{{ audit.objectifs }}</p>
+                            </div>
+                            {% endif %}
+
+                            {% if audit.criteres %}
+                            <div class="mt-3">
+                                <strong>Critères :</strong>
+                                <p class="mt-2 p-3 bg-light rounded">{{ audit.criteres }}</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-4">
+                    <!-- Actions rapides -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-bolt me-1"></i>Actions Rapides
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-outline-primary mb-2" data-bs-toggle="modal" data-bs-target="#modalConstatation">
+                                    <i class="fas fa-plus me-1"></i> Nouvelle Constatation
+                                </button>
+                                <button class="btn btn-outline-warning mb-2" data-bs-toggle="modal" data-bs-target="#modalRecommandation">
+                                    <i class="fas fa-plus me-1"></i> Nouvelle Recommandation
+                                </button>
+                                <button class="btn btn-outline-success mb-2" data-bs-toggle="modal" data-bs-target="#modalPlanAction">
+                                    <i class="fas fa-plus me-1"></i> Nouveau Plan d'Action
+                                </button>
+                                <hr>
+                                <a href="{{ url_for('rapport_audit_complet', audit_id=audit.id) }}" class="btn btn-info mb-2">
+                                    <i class="fas fa-eye me-1"></i> Voir Rapport Complet
+                                </a>
+                                <a href="{{ url_for('export_rapport_audit_pdf', audit_id=audit.id) }}" class="btn btn-danger">
+                                    <i class="fas fa-file-pdf me-1"></i> Exporter PDF
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Équipe d'audit -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-users me-1"></i>Équipe d'Audit
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            {% if audit.equipe_audit_ids %}
+                                <div class="list-group list-group-flush">
+                                    {% for user in audit.get_equipe_audit() %}
+                                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong>{{ user.username }}</strong>
+                                                <br>
+                                                <small class="text-muted">{{ user.role }}</small>
+                                            </div>
+                                            <span class="badge bg-secondary">{{ user.department }}</span>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="text-muted text-center">Aucun membre d'équipe défini</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Constatations -->
+        <div class="tab-pane fade" id="constatations" role="tabpanel">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Liste des Constatations</h5>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalConstatation">
+                        <i class="fas fa-plus me-1"></i> Ajouter
+                    </button>
+                </div>
+                <div class="card-body">
+                    {% if audit.constatations %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Référence</th>
+                                        <th>Description</th>
+                                        <th>Type</th>
+                                        <th>Gravité</th>
+                                        <th>Processus</th>
+                                        <th>Risque Associé</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for constatation in audit.constatations %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ constatation.reference }}</strong>
+                                        </td>
+                                        <td>
+                                            <div class="fw-bold">{{ constatation.description[:100] }}{% if constatation.description|length > 100 %}...{% endif %}</div>
+                                            {% if constatation.cause_racine %}
+                                                <small class="text-muted">Cause: {{ constatation.cause_racine[:50] }}...</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if constatation.type_constatation == 'non_conformite' else 'warning' if constatation.type_constatation == 'observation' else 'info' }}">
+                                                {{ constatation.type_constatation }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ 'danger' if constatation.gravite == 'critique' else 'warning' if constatation.gravite == 'majeure' else 'info' if constatation.gravite == 'moyenne' else 'secondary' }}">
+                                                {{ constatation.gravite }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            {% if constatation.processus_concerne %}
+                                                <span class="badge bg-secondary">{{ constatation.processus_concerne }}</span>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if constatation.risque %}
+                                                <a href="{{ url_for('detail_risque', id=constatation.risque_id) }}" class="badge bg-info text-decoration-none">
+                                                    {{ constatation.risque.reference }}
+                                                </a>
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <button class="btn btn-outline-primary" title="Voir détails">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                                <button class="btn btn-outline-warning" title="Créer recommandation">
+                                                    <i class="fas fa-lightbulb"></i>
+                                                </button>
+                                                <!-- Bouton Supprimer Constatation -->
+                                                <form action="{{ url_for('supprimer_constatation', audit_id=audit.id, constatation_id=constatation.id) }}" 
+                                                      method="POST" 
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette constatation ?');">
+                                                    <button type="submit" class="btn btn-outline-danger" title="Supprimer">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-exclamation-triangle fa-3x text-muted mb-3"></i>
+                            <h5>Aucune constatation</h5>
+                            <p class="text-muted">Commencez par ajouter une constatation d'audit.</p>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalConstatation">
+                                <i class="fas fa-plus me-1"></i> Première Constatation
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Recommandations - Version mise à jour -->
+        <div class="tab-pane fade" id="recommandations" role="tabpanel">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Liste des Recommandations</h5>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalRecommandation">
+                        <i class="fas fa-plus me-1"></i> Ajouter
+                    </button>
+                </div>
+                <div class="card-body">
+                    {% if audit.recommandations %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Type</th>
+                                        <th>Statut & Avancement</th>
+                                        <th>Échéance</th>
+                                        <th>Risques Associés</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for recommandation in audit.recommandations %}
+                                    <tr>
+                                        <td>
+                                            <div class="fw-bold">{{ recommandation.description[:100] }}{% if recommandation.description|length > 100 %}...{% endif %}</div>
+                                            {% if recommandation.constatation %}
+                                                <small class="text-muted">Constat: {{ recommandation.constatation.reference }}</small>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-{{ 'warning' if recommandation.type_recommandation == 'corrective' else 'info' if recommandation.type_recommandation == 'preventive' else 'success' }}">
+                                                {{ recommandation.type_recommandation }}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <span class="badge bg-{{ 'success' if recommandation.statut == 'termine' else 'warning' if recommandation.statut == 'en_cours' else 'danger' if recommandation.statut == 'retarde' else 'secondary' }} me-2">
+                                                    {{ recommandation.statut }}
+                                                </span>
+                                                {% if recommandation.statut != 'termine' %}
+                                                <div class="progress flex-grow-1" style="height: 8px; width: 80px;">
+                                                    <div class="progress-bar bg-{{ 'success' if recommandation.taux_avancement == 100 else 'warning' }}" 
+                                                         style="width: {{ recommandation.taux_avancement or 0 }}%"
+                                                         title="{{ recommandation.taux_avancement or 0 }}%">
+                                                    </div>
+                                                </div>
+                                                <small class="ms-2">{{ recommandation.taux_avancement or 0 }}%</small>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            {% if recommandation.date_echeance %}
+                                                {% set aujourdhui = now().date() %}
+                                                {% set echeance = recommandation.date_echeance %}
+                                                {% if echeance < aujourdhui and recommandation.statut != 'termine' %}
+                                                    <span class="text-danger" title="En retard">
+                                                        <i class="fas fa-exclamation-triangle"></i>
+                                                        {{ echeance.strftime('%d/%m/%Y') }}
+                                                    </span>
+                                                {% else %}
+                                                    {{ echeance.strftime('%d/%m/%Y') }}
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if recommandation.risque %}
+                                                <div class="d-flex flex-wrap gap-1">
+                                                    <a href="{{ url_for('detail_risque', id=recommandation.risque_id) }}" 
+                                                       class="badge bg-info text-decoration-none"
+                                                       data-bs-toggle="tooltip" 
+                                                       title="{{ recommandation.risque.intitule }} - {{ recommandation.risque.cartographie.nom }}">
+                                                        {{ recommandation.risque.reference }}
+                                                        {% if recommandation.risque.evaluations %}
+                                                            {% set derniere_eval = recommandation.risque.evaluations|sort(attribute='created_at')|last %}
+                                                            <span class="badge bg-{{ 'danger' if derniere_eval.niveau_risque == 'Critique' else 'warning' if derniere_eval.niveau_risque == 'Élevé' else 'success' }} ms-1">
+                                                                {{ derniere_eval.niveau_risque[:1] }}
+                                                            </span>
+                                                        {% endif %}
+                                                    </a>
+                                                </div>
+                                            {% else %}
+                                                <span class="text-muted">Aucun risque</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <!-- Bouton pour associer des risques -->
+                                                <button class="btn btn-outline-info associer-risques-btn" 
+                                                        title="Associer des risques"
+                                                        data-recommandation-id="{{ recommandation.id }}">
+                                                    <i class="fas fa-link"></i>
+                                                </button>
+                                                
+                                                <!-- Bouton pour modifier le statut -->
+                                                <button class="btn btn-outline-warning" 
+                                                        title="Modifier le statut"
+                                                        data-bs-toggle="modal" 
+                                                        data-bs-target="#modalStatutRecommandation"
+                                                        data-recommandation-id="{{ recommandation.id }}"
+                                                        data-recommandation-statut="{{ recommandation.statut }}"
+                                                        data-recommandation-avancement="{{ recommandation.taux_avancement or 0 }}">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+
+                                                <!-- Bouton Supprimer Recommandation -->
+                                                {% if not recommandation.plan_action %}
+                                                <form action="{{ url_for('supprimer_recommandation', audit_id=audit.id, recommandation_id=recommandation.id) }}" 
+                                                      method="POST" 
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette recommandation ?');">
+                                                    <button type="submit" class="btn btn-outline-danger" title="Supprimer">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                                {% else %}
+                                                <button class="btn btn-outline-secondary" title="Non supprimable - Plan d'action associé" disabled>
+                                                    <i class="fas fa-lock"></i>
+                                                </button>
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-lightbulb fa-3x text-muted mb-3"></i>
+                            <h5>Aucune recommandation</h5>
+                            <p class="text-muted">Ajoutez des recommandations basées sur les constatations.</p>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalRecommandation">
+                                <i class="fas fa-plus me-1"></i> Première Recommandation
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Plans d'Action -->
+        <div class="tab-pane fade" id="plans-action" role="tabpanel">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Plans d'Action</h5>
+                    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalPlanAction">
+                        <i class="fas fa-plus me-1"></i> Nouveau Plan
+                    </button>
+                </div>
+                <div class="card-body">
+                    {% if audit.plans_action %}
+                        <div class="row">
+                            {% for plan in audit.plans_action %}
+                            <div class="col-md-6 mb-4">
+                                <div class="card h-100">
+                                    <div class="card-header d-flex justify-content-between align-items-center">
+                                        <h6 class="card-title mb-0">{{ plan.nom }}</h6>
+                                        <span class="badge bg-{{ 'success' if plan.statut == 'termine' else 'warning' if plan.statut == 'en_cours' else 'danger' if plan.statut == 'retarde' else 'secondary' }}">
+                                            {{ plan.statut }}
+                                        </span>
+                                    </div>
+                                    <div class="card-body">
+                                        {% if plan.description %}
+                                            <p class="card-text">{{ plan.description[:150] }}{% if plan.description|length > 150 %}...{% endif %}</p>
+                                        {% endif %}
+                                        
+                                        <div class="mb-2">
+                                            <small class="text-muted">Progression:</small>
+                                            <div class="progress">
+                                                <div class="progress-bar bg-{{ 'success' if plan.pourcentage_realisation == 100 else 'warning' }}" 
+                                                     style="width: {{ plan.pourcentage_realisation }}%">
+                                                    {{ plan.pourcentage_realisation }}%
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row text-center">
+                                            <div class="col-6">
+                                                <small class="text-muted">Début</small><br>
+                                                <strong>{{ plan.date_debut.strftime('%d/%m/%Y') if plan.date_debut else '-' }}</strong>
+                                            </div>
+                                            <div class="col-6">
+                                                <small class="text-muted">Fin prévue</small><br>
+                                                <strong>{{ plan.date_fin_prevue.strftime('%d/%m/%Y') if plan.date_fin_prevue else '-' }}</strong>
+                                            </div>
+                                        </div>
+
+                                        {% if plan.risque %}
+                                        <div class="mt-2">
+                                            <small class="text-muted">Risque associé:</small><br>
+                                            <a href="{{ url_for('detail_risque', id=plan.risque_id) }}" class="badge bg-info text-decoration-none">
+                                                {{ plan.risque.reference }}
+                                            </a>
+                                        </div>
+                                        {% endif %}
+
+                                        {% if plan.recommandation %}
+                                        <div class="mt-2">
+                                            <small class="text-muted">Recommandation:</small><br>
+                                            <span class="badge bg-secondary">{{ plan.recommandation.type_recommandation }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="card-footer">
+                                        <div class="btn-group w-100">
+                                            <a href="{{ url_for('detail_plan_action', plan_id=plan.id) }}" class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-eye me-1"></i> Détails
+                                            </a>
+                                            <!-- Bouton Supprimer Plan d'Action -->
+                                            <form action="{{ url_for('supprimer_plan_action_audit', audit_id=audit.id, plan_id=plan.id) }}" 
+                                                  method="POST" 
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer ce plan d\\'action ?');">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                                    <i class="fas fa-trash me-1"></i> Supprimer
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                            <h5>Aucun plan d'action</h5>
+                            <p class="text-muted">Créez des plans d'action pour mettre en œuvre les recommandations.</p>
+                            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalPlanAction">
+                                <i class="fas fa-plus me-1"></i> Premier Plan d'Action
+                            </button>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Onglet Risques Associés -->
+        <div class="tab-pane fade" id="risques" role="tabpanel">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Risques Associés à cet Audit</h5>
+                </div>
+                <div class="card-body">
+                    {% set risques_associes = [] %}
+                    {% for recommandation in audit.recommandations %}
+                        {% if recommandation.risque and recommandation.risque not in risques_associes %}
+                            {% set _ = risques_associes.append(recommandation.risque) %}
+                        {% endif %}
+                    {% endfor %}
+                    {% for plan in audit.plans_action %}
+                        {% if plan.risque and plan.risque not in risques_associes %}
+                            {% set _ = risques_associes.append(plan.risque) %}
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if risques_associes %}
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Référence</th>
+                                        <th>Intitulé</th>
+                                        <th>Catégorie</th>
+                                        <th>Niveau</th>
+                                        <th>Recommandations</th>
+                                        <th>Plans d'Action</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for risque in risques_associes %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ risque.reference }}</strong>
+                                        </td>
+                                        <td>{{ risque.intitule }}</td>
+                                        <td>
+                                            <span class="badge bg-secondary">{{ risque.categorie }}</span>
+                                        </td>
+                                        <td>
+                                            {% if risque.evaluations %}
+                                                {% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}
+                                                <span class="badge bg-{{ 'danger' if derniere_eval.niveau_risque == 'Critique' else 'warning' if derniere_eval.niveau_risque == 'Élevé' else 'info' if derniere_eval.niveau_risque == 'Moyen' else 'success' }}">
+                                                    {{ derniere_eval.niveau_risque }}
+                                                </span>
+                                            {% else %}
+                                                <span class="badge bg-light text-dark">Non évalué</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% set nb_recommandations = audit.recommandations|selectattr('risque_id', 'equalto', risque.id)|list|length %}
+                                            <span class="badge bg-warning">{{ nb_recommandations }}</span>
+                                        </td>
+                                        <td>
+                                            {% set nb_plans = audit.plans_action|selectattr('risque_id', 'equalto', risque.id)|list|length %}
+                                            <span class="badge bg-success">{{ nb_plans }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-outline-primary">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <!-- Bouton Dissocier Risque -->
+                                                <form action="{{ url_for('dissocier_risque_audit', audit_id=audit.id, risque_id=risque.id) }}" 
+                                                      method="POST" 
+                                                      class="d-inline"
+                                                      onsubmit="return confirm('Êtes-vous sûr de vouloir dissocier ce risque de l\\'audit ?');">
+                                                    <button type="submit" class="btn btn-outline-warning" title="Dissocier">
+                                                        <i class="fas fa-unlink"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-bug fa-3x text-muted mb-3"></i>
+                            <h5>Aucun risque associé</h5>
+                            <p class="text-muted">Associez des risques aux recommandations pour les lier à cet audit.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour nouvelle constatation -->
+<div class="modal fade" id="modalConstatation" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form action="{{ url_for('nouvelle_constatation', audit_id=audit.id) }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nouvelle Constatation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control" name="description" rows="4" required placeholder="Décrivez la constatation..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Type de constatation *</label>
+                            <select class="form-select" name="type_constatation" required>
+                                <option value="">Sélectionnez...</option>
+                                <option value="conformite">Conformité</option>
+                                <option value="non_conformite">Non-conformité</option>
+                                <option value="observation">Observation</option>
+                                <option value="recommandation">Recommandation</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Gravité</label>
+                            <select class="form-select" name="gravite">
+                                <option value="mineure">Mineure</option>
+                                <option value="moyenne" selected>Moyenne</option>
+                                <option value="majeure">Majeure</option>
+                                <option value="critique">Critique</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Processus concerné</label>
+                        <input type="text" class="form-control" name="processus_concerne" placeholder="Nom du processus...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cause racine</label>
+                        <textarea class="form-control" name="cause_racine" rows="2" placeholder="Cause racine identifiée..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Preuves/Justificatifs</label>
+                        <textarea class="form-control" name="preuves" rows="2" placeholder="Preuves collectées..."></textarea>
+                    </div>
+                    
+                    <!-- Section Risque Associé avec filtres par cartographie -->
+                    <div class="mb-3">
+                        <label class="form-label">Risque associé (optionnel)</label>
+                        
+                        <!-- Filtre par cartographie -->
+                        <div class="row mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Filtrer par cartographie</label>
+                                <select class="form-select" id="filtreCartographieConstatation" onchange="filtrerRisquesConstatation()">
+                                    <option value="all">Toutes les cartographies</option>
+                                    {% for cartographie in cartographies_list %}
+                                        <option value="{{ cartographie.id }}">{{ cartographie.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rechercher un risque</label>
+                                <input type="text" class="form-control" id="rechercheRisqueConstatation" placeholder="Référence ou intitulé..." onkeyup="filtrerRisquesConstatation()">
+                            </div>
+                        </div>
+                        
+                        <select class="form-select" name="risque_id" id="selectRisqueConstatation">
+                            <option value="">Aucun risque associé</option>
+                            {% for risque in risques_list %}
+                                <option value="{{ risque.id }}" 
+                                        data-cartographie="{{ risque.cartographie_id }}"
+                                        data-reference="{{ risque.reference }}"
+                                        data-intitule="{{ risque.intitule }}"
+                                        data-categorie="{{ risque.categorie }}"
+                                        data-niveau="{% if risque.evaluations %}{% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}{{ derniere_eval.niveau_risque }}{% else %}Non évalué{% endif %}">
+                                    {{ risque.reference }} - {{ risque.intitule }} 
+                                    {% if risque.evaluations %}
+                                        {% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}
+                                        - {{ derniere_eval.niveau_risque }} (Score: {{ derniere_eval.score_risque }})
+                                    {% endif %}
+                                    - {{ risque.cartographie.nom }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        
+                        <!-- Informations du risque sélectionné -->
+                        <div id="infoRisqueConstatation" class="mt-2 p-2 bg-light rounded" style="display: none;">
+                            <small>
+                                <strong>Risque sélectionné :</strong>
+                                <span id="risqueReference"></span> - 
+                                <span id="risqueIntitule"></span><br>
+                                <span id="risqueCategorie"></span> - 
+                                <span id="risqueNiveau"></span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer la constatation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour nouvelle recommandation -->
+<div class="modal fade" id="modalRecommandation" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form action="{{ url_for('nouvelle_recommandation', audit_id=audit.id) }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nouvelle Recommandation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control" name="description" rows="4" required placeholder="Décrivez la recommandation..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Type de recommandation *</label>
+                            <select class="form-select" name="type_recommandation" required>
+                                <option value="">Sélectionnez...</option>
+                                <option value="corrective">Corrective</option>
+                                <option value="preventive">Préventive</option>
+                                <option value="amelioration">Amélioration</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Délai de mise en œuvre</label>
+                            <select class="form-select" name="delai_mise_en_oeuvre">
+                                <option value="">Sélectionnez...</option>
+                                <option value="immediat">Immédiat</option>
+                                <option value="court_terme">Court terme (1-3 mois)</option>
+                                <option value="moyen_terme">Moyen terme (3-6 mois)</option>
+                                <option value="long_terme">Long terme (>6 mois)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date d'échéance</label>
+                        <input type="date" class="form-control" name="date_echeance">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Constatation associée (optionnel)</label>
+                        <select class="form-select" name="constatation_id">
+                            <option value="">Aucune constatation</option>
+                            {% for constatation in audit.constatations %}
+                                <option value="{{ constatation.id }}">{{ constatation.reference }} - {{ constatation.description[:50] }}...</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Section Risque Associé avec filtres par cartographie -->
+                    <div class="mb-3">
+                        <label class="form-label">Risque associé (optionnel)</label>
+                        
+                        <!-- Filtre par cartographie -->
+                        <div class="row mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Filtrer par cartographie</label>
+                                <select class="form-select" id="filtreCartographieRecommandation" onchange="filtrerRisquesRecommandation()">
+                                    <option value="all">Toutes les cartographies</option>
+                                    {% for cartographie in cartographies_list %}
+                                        <option value="{{ cartographie.id }}">{{ cartographie.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rechercher un risque</label>
+                                <input type="text" class="form-control" id="rechercheRisqueRecommandation" placeholder="Référence ou intitulé..." onkeyup="filtrerRisquesRecommandation()">
+                            </div>
+                        </div>
+                        
+                        <select class="form-select" name="risque_id" id="selectRisqueRecommandation">
+                            <option value="">Aucun risque associé</option>
+                            {% for risque in risques_list %}
+                                <option value="{{ risque.id }}" 
+                                        data-cartographie="{{ risque.cartographie_id }}"
+                                        data-reference="{{ risque.reference }}"
+                                        data-intitule="{{ risque.intitule }}"
+                                        data-categorie="{{ risque.categorie }}"
+                                        data-niveau="{% if risque.evaluations %}{% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}{{ derniere_eval.niveau_risque }}{% else %}Non évalué{% endif %}">
+                                    {{ risque.reference }} - {{ risque.intitule }} 
+                                    {% if risque.evaluations %}
+                                        {% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}
+                                        - {{ derniere_eval.niveau_risque }} (Score: {{ derniere_eval.score_risque }})
+                                    {% endif %}
+                                    - {{ risque.cartographie.nom }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        
+                        <!-- Informations du risque sélectionné -->
+                        <div id="infoRisqueRecommandation" class="mt-2 p-2 bg-light rounded" style="display: none;">
+                            <small>
+                                <strong>Risque sélectionné :</strong>
+                                <span id="risqueReferenceRec"></span> - 
+                                <span id="risqueIntituleRec"></span><br>
+                                <span id="risqueCategorieRec"></span> - 
+                                <span id="risqueNiveauRec"></span>
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Responsable (optionnel)</label>
+                        <select class="form-select" name="responsable_id">
+                            <option value="">Non assigné</option>
+                            {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.username }} - {{ user.role }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer la recommandation</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour nouveau plan d'action -->
+<div class="modal fade" id="modalPlanAction" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <form action="{{ url_for('nouveau_plan_action', audit_id=audit.id) }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nouveau Plan d'Action</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nom du plan *</label>
+                        <input type="text" class="form-control" name="nom" required placeholder="Nom du plan d'action...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea class="form-control" name="description" rows="3" placeholder="Description détaillée..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label class="form-label">Date de début</label>
+                            <input type="date" class="form-control" name="date_debut">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date de fin prévue</label>
+                            <input type="date" class="form-control" name="date_fin_prevue">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Recommandation associée (optionnel)</label>
+                        <select class="form-select" name="recommandation_id">
+                            <option value="">Aucune recommandation</option>
+                            {% for recommandation in audit.recommandations %}
+                                <option value="{{ recommandation.id }}">{{ recommandation.description[:50] }}...</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <!-- Section Risque Associé avec filtres par cartographie -->
+                    <div class="mb-3">
+                        <label class="form-label">Risque associé (optionnel)</label>
+                        
+                        <!-- Filtre par cartographie -->
+                        <div class="row mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label">Filtrer par cartographie</label>
+                                <select class="form-select" id="filtreCartographiePlan" onchange="filtrerRisquesPlan()">
+                                    <option value="all">Toutes les cartographies</option>
+                                    {% for cartographie in cartographies_list %}
+                                        <option value="{{ cartographie.id }}">{{ cartographie.nom }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Rechercher un risque</label>
+                                <input type="text" class="form-control" id="rechercheRisquePlan" placeholder="Référence ou intitulé..." onkeyup="filtrerRisquesPlan()">
+                            </div>
+                        </div>
+                        
+                        <select class="form-select" name="risque_id" id="selectRisquePlan">
+                            <option value="">Aucun risque</option>
+                            {% for risque in risques_list %}
+                                <option value="{{ risque.id }}" 
+                                        data-cartographie="{{ risque.cartographie_id }}"
+                                        data-reference="{{ risque.reference }}"
+                                        data-intitule="{{ risque.intitule }}"
+                                        data-categorie="{{ risque.categorie }}"
+                                        data-niveau="{% if risque.evaluations %}{% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}{{ derniere_eval.niveau_risque }}{% else %}Non évalué{% endif %}">
+                                    {{ risque.reference }} - {{ risque.intitule }} 
+                                    {% if risque.evaluations %}
+                                        {% set derniere_eval = risque.evaluations|sort(attribute='created_at')|last %}
+                                        - {{ derniere_eval.niveau_risque }} (Score: {{ derniere_eval.score_risque }})
+                                    {% endif %}
+                                    - {{ risque.cartographie.nom }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        
+                        <!-- Informations du risque sélectionné -->
+                        <div id="infoRisquePlan" class="mt-2 p-2 bg-light rounded" style="display: none;">
+                            <small>
+                                <strong>Risque sélectionné :</strong>
+                                <span id="risqueReferencePlan"></span> - 
+                                <span id="risqueIntitulePlan"></span><br>
+                                <span id="risqueCategoriePlan"></span> - 
+                                <span id="risqueNiveauPlan"></span>
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Responsable</label>
+                        <select class="form-select" name="responsable_id">
+                            <option value="">Non assigné</option>
+                            {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.username }} - {{ user.role }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer le plan d'action</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour les rapports -->
+<div class="modal fade" id="modalRapport" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Rapports d'Audit</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('rapport_audit_complet', audit_id=audit.id) }}" class="btn btn-info">
+                        <i class="fas fa-eye me-2"></i>Voir Rapport Complet
+                    </a>
+                    <a href="{{ url_for('export_rapport_audit_pdf', audit_id=audit.id) }}" class="btn btn-danger">
+                        <i class="fas fa-file-pdf me-2"></i>Exporter en PDF
+                    </a>
+                    <button class="btn btn-outline-secondary">
+                        <i class="fas fa-chart-bar me-2"></i>Statistiques Détaillées
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour sélection multiple des risques -->
+<div class="modal fade" id="modalSelectionRisques" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Sélectionner des Risques</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Filtres par cartographie -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Filtrer par cartographie</label>
+                        <select class="form-select" id="filtreCartographie">
+                            <option value="all">Toutes les cartographies</option>
+                            {% for cartographie in cartographies_list %}
+                                <option value="{{ cartographie.id }}">{{ cartographie.nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Rechercher un risque</label>
+                        <input type="text" class="form-control" id="rechercheRisque" placeholder="Référence ou intitulé...">
+                    </div>
+                </div>
+
+                <!-- Liste des risques -->
+                <div class="table-responsive">
+                    <table class="table table-striped" id="tableauRisques">
+                        <thead>
+                            <tr>
+                                <th>
+                                    <input type="checkbox" id="selectAll">
+                                </th>
+                                <th>Référence</th>
+                                <th>Intitulé</th>
+                                <th>Cartographie</th>
+                                <th>Niveau de risque</th>
+                                <th>Score</th>
+                                <th>Dernière évaluation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listeRisques">
+                            <!-- Les risques seront chargés dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Risques sélectionnés -->
+                <div class="mt-4" id="risquesSelectionnes" style="display: none;">
+                    <h6>Risques sélectionnés :</h6>
+                    <div id="listeSelection" class="d-flex flex-wrap gap-2"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="btnAssocierRisques">Associer les risques sélectionnés</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour modifier le statut des recommandations -->
+<div class="modal fade" id="modalStatutRecommandation" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="formStatutRecommandation" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Modifier le statut de la recommandation</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="recommandationId" name="recommandation_id">
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Statut</label>
+                        <select class="form-select" id="statutRecommandation" name="statut" required>
+                            <option value="a_traiter">À traiter</option>
+                            <option value="en_cours">En cours</option>
+                            <option value="termine">Terminé</option>
+                            <option value="retarde">Retardé</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Taux d'avancement</label>
+                        <input type="range" class="form-range" id="tauxAvancement" name="taux_avancement" min="0" max="100" step="5" value="0">
+                        <div class="d-flex justify-content-between">
+                            <small>0%</small>
+                            <span id="valeurTaux" class="fw-bold">0%</span>
+                            <small>100%</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Mettre à jour</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.nav-tabs .nav-link {
+    border: none;
+    color: #6c757d;
+    font-weight: 500;
+}
+
+.nav-tabs .nav-link.active {
+    color: #0d6efd;
+    border-bottom: 3px solid #0d6efd;
+    background: transparent;
+}
+
+.progress {
+    height: 8px;
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    color: #495057;
+    background-color: #f8f9fa;
+}
+
+.badge {
+    font-size: 0.75em;
+}
+
+.btn-outline-danger {
+    border-color: #dc3545;
+    color: #dc3545;
+}
+
+.btn-outline-danger:hover {
+    background-color: #dc3545;
+    color: white;
+}
+
+.btn-outline-warning {
+    border-color: #ffc107;
+    color: #856404;
+}
+
+.btn-outline-warning:hover {
+    background-color: #ffc107;
+    color: #000;
+}
+
+/* Styles pour les filtres de risques */
+.risque-option {
+    padding: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.risque-info {
+    font-size: 0.85em;
+    color: #666;
+}
+
+.risque-niveau {
+    font-weight: bold;
+}
+
+.risque-critique { color: #dc3545; }
+.risque-eleve { color: #fd7e14; }
+.risque-moyen { color: #ffc107; }
+.risque-faible { color: #198754; }
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let risquesSelectionnes = new Set();
+    let currentAction = ''; // 'recommandation' ou 'plan_action'
+    let currentElementId = null;
+
+    // Initialiser les tooltips Bootstrap
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    const tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Gestion de la sélection des risques
+    document.getElementById('filtreCartographie').addEventListener('change', function() {
+        chargerRisquesParCartographie(this.value);
+    });
+
+    document.getElementById('rechercheRisque').addEventListener('input', function() {
+        filtrerRisques(this.value);
+    });
+
+    // Boutons pour associer des risques aux recommandations
+    document.querySelectorAll('.associer-risques-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            currentAction = 'recommandation';
+            currentElementId = this.dataset.recommandationId;
+            ouvrirModalSelectionRisques();
+        });
+    });
+
+    // Boutons pour associer des risques aux plans d'action
+    document.querySelectorAll('.associer-risques-plan-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            currentAction = 'plan_action';
+            currentElementId = this.dataset.planId;
+            ouvrirModalSelectionRisques();
+        });
+    });
+
+    // Modal pour modifier le statut des recommandations
+    const modalStatut = document.getElementById('modalStatutRecommandation');
+    if (modalStatut) {
+        modalStatut.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            const recommandationId = button.getAttribute('data-recommandation-id');
+            const statut = button.getAttribute('data-recommandation-statut');
+            const avancement = button.getAttribute('data-recommandation-avancement');
+            
+            document.getElementById('recommandationId').value = recommandationId;
+            document.getElementById('statutRecommandation').value = statut;
+            document.getElementById('tauxAvancement').value = avancement;
+            document.getElementById('valeurTaux').textContent = avancement + '%';
+            
+            // Correction : utiliser placeholder 0 et remplacer par l'ID réel
+            document.getElementById('formStatutRecommandation').action = 
+                `{{ url_for('maj_statut_recommandation', recommandation_id=0) }}`.replace('0', recommandationId);
+        });
+    }
+
+    // Gestion du slider d'avancement
+    const tauxAvancement = document.getElementById('tauxAvancement');
+    if (tauxAvancement) {
+        tauxAvancement.addEventListener('input', function() {
+            document.getElementById('valeurTaux').textContent = this.value + '%';
+        });
+    }
+
+    // Fonction pour ouvrir le modal de sélection des risques
+    function ouvrirModalSelectionRisques() {
+        chargerTousLesRisques();
+        const modal = new bootstrap.Modal(document.getElementById('modalSelectionRisques'));
+        modal.show();
+    }
+
+    // Fonction pour charger tous les risques
+    function chargerTousLesRisques() {
+        fetch('{{ url_for("api_risques_actifs") }}')
+            .then(response => response.json())
+            .then(risques => {
+                afficherRisques(risques);
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                afficherMessageErreur('Erreur lors du chargement des risques');
+            });
+    }
+
+    // Fonction pour charger les risques par cartographie
+    function chargerRisquesParCartographie(cartographieId) {
+        if (cartographieId === 'all') {
+            chargerTousLesRisques();
+            return;
+        }
+
+        fetch(`/api/risques/cartographie/${cartographieId}`)
+            .then(response => response.json())
+            .then(risques => {
+                afficherRisques(risques);
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                afficherMessageErreur('Erreur lors du chargement des risques');
+            });
+    }
+
+    // Fonction pour afficher les risques
+    function afficherRisques(risques) {
+        const tbody = document.getElementById('listeRisques');
+        tbody.innerHTML = '';
+
+        risques.forEach(risque => {
+            const tr = document.createElement('tr');
+            const niveauCouleur = getCouleurNiveauRisque(risque.evaluation?.niveau_risque);
+            
+            tr.innerHTML = `
+                <td>
+                    <input type="checkbox" class="risque-checkbox" value="${risque.id}" 
+                           ${risquesSelectionnes.has(risque.id.toString()) ? 'checked' : ''}>
+                </td>
+                <td><strong>${risque.reference}</strong></td>
+                <td>${risque.intitule}</td>
+                <td>${risque.cartographie_nom || 'N/A'}</td>
+                <td>
+                    <span class="badge bg-${niveauCouleur}">
+                        ${risque.evaluation?.niveau_risque || 'Non évalué'}
+                    </span>
+                </td>
+                <td>${risque.evaluation?.score || 0}</td>
+                <td>
+                    ${risque.evaluation ? 
+                        `Impact: ${risque.evaluation.impact || 'N/A'}, Prob: ${risque.evaluation.probabilite || 'N/A'}` : 
+                        'Aucune évaluation'}
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Ajouter les écouteurs d'événements pour les checkboxes
+        document.querySelectorAll('.risque-checkbox').forEach(checkbox => {
+            checkbox.addEventListener('change', function() {
+                gererSelectionRisque(this.value, this.checked);
+            });
+        });
+    }
+
+    // Fonction pour gérer la sélection/désélection des risques
+    function gererSelectionRisque(risqueId, estSelectionne) {
+        if (estSelectionne) {
+            risquesSelectionnes.add(risqueId);
+        } else {
+            risquesSelectionnes.delete(risqueId);
+        }
+        mettreAJourListeSelection();
+        document.getElementById('selectAll').checked = 
+            risquesSelectionnes.size === document.querySelectorAll('.risque-checkbox').length;
+    }
+
+    // Fonction pour mettre à jour la liste des risques sélectionnés
+    function mettreAJourListeSelection() {
+        const container = document.getElementById('listeSelection');
+        const parent = document.getElementById('risquesSelectionnes');
+        
+        container.innerHTML = '';
+        
+        if (risquesSelectionnes.size > 0) {
+            parent.style.display = 'block';
+            risquesSelectionnes.forEach(risqueId => {
+                const checkbox = document.querySelector(`.risque-checkbox[value="${risqueId}"]`);
+                if (checkbox) {
+                    const row = checkbox.closest('tr');
+                    const reference = row.cells[1].textContent;
+                    const intitule = row.cells[2].textContent;
+                    
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-primary';
+                    badge.innerHTML = `
+                        ${reference}
+                        <button type="button" class="btn-close btn-close-white ms-1" 
+                                onclick="retirerRisqueSelectionne('${risqueId}')"></button>
+                    `;
+                    container.appendChild(badge);
+                }
+            });
+        } else {
+            parent.style.display = 'none';
+        }
+    }
+
+    window.retirerRisqueSelectionne = function(risqueId) {
+        risquesSelectionnes.delete(risqueId);
+        const checkbox = document.querySelector(`.risque-checkbox[value="${risqueId}"]`);
+        if (checkbox) checkbox.checked = false;
+        mettreAJourListeSelection();
+    };
+
+    document.getElementById('selectAll').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.risque-checkbox');
+        checkboxes.forEach(checkbox => {
+            checkbox.checked = this.checked;
+            gererSelectionRisque(checkbox.value, this.checked);
+        });
+    });
+
+    document.getElementById('btnAssocierRisques').addEventListener('click', function() {
+        if (risquesSelectionnes.size === 0) {
+            alert('Veuillez sélectionner au moins un risque');
+            return;
+        }
+
+        const formData = new FormData();
+        risquesSelectionnes.forEach(risqueId => {
+            formData.append('risque_ids', risqueId);
+        });
+
+        let url = '';
+        if (currentAction === 'recommandation') {
+            url = `{{ url_for('associer_risques_recommandation', audit_id=audit.id, recommandation_id=0) }}`.replace('0', currentElementId);
+        } else if (currentAction === 'plan_action') {
+            url = `{{ url_for('associer_risques_plan_action', audit_id=audit.id, plan_id=0) }}`.replace('0', currentElementId);
+        }
+
+        fetch(url, {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                throw new Error('Erreur lors de l\'association');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de l\'association des risques');
+        });
+    });
+
+    function getCouleurNiveauRisque(niveau) {
+        switch(niveau) {
+            case 'Critique': return 'danger';
+            case 'Élevé': return 'warning';
+            case 'Moyen': return 'info';
+            case 'Faible': return 'success';
+            default: return 'secondary';
+        }
+    }
+
+    function filtrerRisques(recherche) {
+        const lignes = document.querySelectorAll('#listeRisques tr');
+        const terme = recherche.toLowerCase();
+        lignes.forEach(ligne => {
+            const texte = ligne.textContent.toLowerCase();
+            ligne.style.display = texte.includes(terme) ? '' : 'none';
+        });
+    }
+
+    function afficherMessageErreur(message) {
+        console.error(message);
+    }
+
+    const triggerTabList = [].slice.call(document.querySelectorAll('#auditTabs button'));
+    triggerTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl);
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault();
+            tabTrigger.show();
+        });
+    });
+
+    const deleteForms = document.querySelectorAll('form[onsubmit*="confirm"]');
+    deleteForms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const message = this.getAttribute('onsubmit').match(/return confirm\('([^']+)'/)[1];
+            if (!confirm(message)) e.preventDefault();
+        });
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const risqueId = urlParams.get('risque_id');
+    if (risqueId) {
+        const selectElements = document.querySelectorAll('select[name="risque_id"]');
+        selectElements.forEach(select => {
+            select.value = risqueId;
+        });
+    }
+
+    // Initialiser les filtres pour les formulaires de création
+    initialiserFiltresFormulaires();
+});
+
+// Fonctions pour les filtres dans les formulaires
+function initialiserFiltresFormulaires() {
+    // Constatation
+    const selectConstatation = document.getElementById('selectRisqueConstatation');
+    if (selectConstatation) {
+        selectConstatation.addEventListener('change', function() {
+            afficherInfoRisque(this, 'infoRisqueConstatation', 'risqueReference', 'risqueIntitule', 'risqueCategorie', 'risqueNiveau');
+        });
+    }
+
+    // Recommandation
+    const selectRecommandation = document.getElementById('selectRisqueRecommandation');
+    if (selectRecommandation) {
+        selectRecommandation.addEventListener('change', function() {
+            afficherInfoRisque(this, 'infoRisqueRecommandation', 'risqueReferenceRec', 'risqueIntituleRec', 'risqueCategorieRec', 'risqueNiveauRec');
+        });
+    }
+
+    // Plan d'action
+    const selectPlan = document.getElementById('selectRisquePlan');
+    if (selectPlan) {
+        selectPlan.addEventListener('change', function() {
+            afficherInfoRisque(this, 'infoRisquePlan', 'risqueReferencePlan', 'risqueIntitulePlan', 'risqueCategoriePlan', 'risqueNiveauPlan');
+        });
+    }
+}
+
+function afficherInfoRisque(selectElement, containerId, refId, intituleId, categorieId, niveauId) {
+    const selectedOption = selectElement.options[selectElement.selectedIndex];
+    const container = document.getElementById(containerId);
+    
+    if (selectedOption.value) {
+        document.getElementById(refId).textContent = selectedOption.getAttribute('data-reference');
+        document.getElementById(intituleId).textContent = selectedOption.getAttribute('data-intitule');
+        document.getElementById(categorieId).textContent = selectedOption.getAttribute('data-categorie');
+        
+        const niveau = selectedOption.getAttribute('data-niveau');
+        const niveauElement = document.getElementById(niveauId);
+        niveauElement.textContent = niveau;
+        niveauElement.className = 'risque-niveau ' + getClasseNiveau(niveau);
+        
+        container.style.display = 'block';
+    } else {
+        container.style.display = 'none';
+    }
+}
+
+function getClasseNiveau(niveau) {
+    switch(niveau) {
+        case 'Critique': return 'risque-critique';
+        case 'Élevé': return 'risque-eleve';
+        case 'Moyen': return 'risque-moyen';
+        case 'Faible': return 'risque-faible';
+        default: return 'risque-non-evalue';
+    }
+}
+
+// Fonctions de filtrage pour chaque formulaire
+function filtrerRisquesConstatation() {
+    const filtreCarto = document.getElementById('filtreCartographieConstatation').value;
+    const recherche = document.getElementById('rechercheRisqueConstatation').value.toLowerCase();
+    filtrerOptionsRisque('selectRisqueConstatation', filtreCarto, recherche);
+}
+
+function filtrerRisquesRecommandation() {
+    const filtreCarto = document.getElementById('filtreCartographieRecommandation').value;
+    const recherche = document.getElementById('rechercheRisqueRecommandation').value.toLowerCase();
+    filtrerOptionsRisque('selectRisqueRecommandation', filtreCarto, recherche);
+}
+
+function filtrerRisquesPlan() {
+    const filtreCarto = document.getElementById('filtreCartographiePlan').value;
+    const recherche = document.getElementById('rechercheRisquePlan').value.toLowerCase();
+    filtrerOptionsRisque('selectRisquePlan', filtreCarto, recherche);
+}
+
+function filtrerOptionsRisque(selectId, filtreCarto, recherche) {
+    const select = document.getElementById(selectId);
+    const options = select.getElementsByTagName('option');
+    
+    for (let i = 0; i < options.length; i++) {
+        const option = options[i];
+        const cartoId = option.getAttribute('data-cartographie');
+        const texte = option.textContent.toLowerCase();
+        
+        const matchCarto = filtreCarto === 'all' || cartoId === filtreCarto;
+        const matchRecherche = texte.includes(recherche);
+        
+        option.style.display = matchCarto && matchRecherche ? '' : 'none';
+    }
+    
+    // Réinitialiser l'affichage des informations si l'option sélectionnée est masquée
+    const selectedOption = select.options[select.selectedIndex];
+    if (selectedOption && selectedOption.style.display === 'none') {
+        select.selectedIndex = 0;
+        // Déclencher l'événement change pour mettre à jour l'affichage
+        const event = new Event('change');
+        select.dispatchEvent(event);
+    }
+}
+</script>
+{% endblock %}

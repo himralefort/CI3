@@ -1,0 +1,2320 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- En-tête sobre et professionnel -->
+<div class="page-header-modern">
+    <div class="container-fluid">
+        <div class="row align-items-center">
+            <div class="col">
+                <div class="d-flex align-items-center">
+                    <div class="header-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <div class="header-content ms-3">
+                        <nav aria-label="breadcrumb">
+                            <ol class="breadcrumb">
+                                <li class="breadcrumb-item"><a href="{{ url_for('liste_cartographies') }}" class="text-white-50">Cartographies</a></li>
+                                <li class="breadcrumb-item active text-white" aria-current="page">{{ cartographie.nom }}</li>
+                            </ol>
+                        </nav>
+                        <h1 class="page-title">
+                            <span class="cartographie-badge">CARTE DES RISQUES</span>
+                            {{ cartographie.nom }}
+                        </h1>
+                        <p class="page-subtitle text-white-50">{{ cartographie.description or 'Gestion complète des risques identifiés' }}</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-auto">
+                <div class="btn-toolbar gap-2">
+                    <a href="{{ url_for('nouveau_risque', cartographie_id=cartographie.id) }}" class="btn btn-success btn-modern">
+                        <i class="fas fa-plus-circle me-2"></i> Nouveau Risque
+                    </a>
+                    <a href="{{ url_for('liste_cartographies') }}" class="btn btn-outline-light btn-modern">
+                        <i class="fas fa-arrow-left me-2"></i> Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="container-fluid mt-4">
+    <!-- Sélecteur de matrice sobre -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card-modern">
+                <div class="card-body p-3">
+                    <div class="matrix-selector">
+                        <div class="selector-label">
+                            <i class="fas fa-sliders-h me-2"></i>VUE DE LA MATRICE
+                        </div>
+                        <div class="selector-buttons">
+                            <button type="button" class="matrix-btn active" onclick="changerMatrice('classique')">
+                                <div class="matrix-icon">
+                                    <i class="fas fa-chart-bar"></i>
+                                </div>
+                                <span>Classique</span>
+                            </button>
+                            <button type="button" class="matrix-btn" onclick="changerMatrice('criticite')">
+                                <div class="matrix-icon">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <span>Criticité</span>
+                            </button>
+                            <button type="button" class="matrix-btn" onclick="changerMatrice('priorisation')">
+                                <div class="matrix-icon">
+                                    <i class="fas fa-sort-amount-down-alt"></i>
+                                </div>
+                                <span>Priorisation</span>
+                            </button>
+                            <button type="button" class="matrix-btn" onclick="changerMatrice('surbrillance')">
+                                <div class="matrix-icon">
+                                    <i class="fas fa-bullseye"></i>
+                                </div>
+                                <span>Vue Risques</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Informations générales sobre -->
+        <div class="col-md-4 mb-4">
+            <div class="card-modern info-panel">
+                <div class="card-header-modern">
+                    <div class="d-flex align-items-center">
+                        <div class="header-icon-sm">
+                            <i class="fas fa-info-circle"></i>
+                        </div>
+                        <h5 class="mb-0 ms-2">Informations Cartographie</h5>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Informations essentielles -->
+                    <div class="info-grid">
+                        <div class="info-card">
+                            <div class="info-icon">
+                                <i class="fas fa-sitemap"></i>
+                            </div>
+                            <div class="info-content">
+                                <label>Direction</label>
+                                <span class="info-value">{{ cartographie.direction.nom }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-card">
+                            <div class="info-icon">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div class="info-content">
+                                <label>Service</label>
+                                <span class="info-value">{{ cartographie.service.nom if cartographie.service else 'Non spécifié' }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-card">
+                            <div class="info-icon">
+                                <i class="fas fa-calendar-alt"></i>
+                            </div>
+                            <div class="info-content">
+                                <label>Créée le</label>
+                                <span class="info-value">{{ cartographie.created_at.strftime('%d/%m/%Y') }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="info-card highlight">
+                            <div class="info-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div class="info-content">
+                                <label>Total Risques</label>
+                                <span class="info-value-large">{{ cartographie.risques|rejectattr('is_archived')|list|length }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Statistiques simplifiées -->
+                    <div class="stats-section">
+                        <h6 class="section-title">Répartition des Risques</h6>
+                        <div class="stats-grid">
+                            {% set risques_actifs = cartographie.risques|rejectattr('is_archived')|list %}
+                            {% set critiques = tableau_bordeaux.actions_prioritaires|selectattr('risque.is_archived', 'false')|list %}
+                            {% set eleves = tableau_bordeaux.surveillance_renforcee|selectattr('risque.is_archived', 'false')|list %}
+                            {% set moyens = tableau_bordeaux.surveillance_courante|selectattr('risque.is_archived', 'false')|list %}
+                            {% set faibles = tableau_bordeaux.actions_limitees|selectattr('risque.is_archived', 'false')|list %}
+                            
+                            <div class="stat-item critical">
+                                <div class="stat-value">{{ critiques|length }}</div>
+                                <div class="stat-label">Critiques</div>
+                                <div class="stat-bar">
+                                    <div class="stat-progress" style="width: {{ (critiques|length / risques_actifs|length * 100) if risques_actifs|length > 0 else 0 }}%"></div>
+                                </div>
+                            </div>
+                            <div class="stat-item high">
+                                <div class="stat-value">{{ eleves|length }}</div>
+                                <div class="stat-label">Élevés</div>
+                                <div class="stat-bar">
+                                    <div class="stat-progress" style="width: {{ (eleves|length / risques_actifs|length * 100) if risques_actifs|length > 0 else 0 }}%"></div>
+                                </div>
+                            </div>
+                            <div class="stat-item medium">
+                                <div class="stat-value">{{ moyens|length }}</div>
+                                <div class="stat-label">Moyens</div>
+                                <div class="stat-bar">
+                                    <div class="stat-progress" style="width: {{ (moyens|length / risques_actifs|length * 100) if risques_actifs|length > 0 else 0 }}%"></div>
+                                </div>
+                            </div>
+                            <div class="stat-item low">
+                                <div class="stat-value">{{ faibles|length }}</div>
+                                <div class="stat-label">Faibles</div>
+                                <div class="stat-bar">
+                                    <div class="stat-progress" style="width: {{ (faibles|length / risques_actifs|length * 100) if risques_actifs|length > 0 else 0 }}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions rapides simplifiées -->
+                    <div class="quick-actions-modern">
+                        <h6 class="section-title">Actions Rapides</h6>
+                        <div class="actions-grid-modern">
+                            <a href="{{ url_for('nouveau_risque', cartographie_id=cartographie.id) }}" class="action-btn-modern primary">
+                                <i class="fas fa-plus me-2"></i>
+                                <span>Ajouter Risque</span>
+                            </a>
+                            {% if cartographie.risques %}
+                            <button class="action-btn-modern secondary" onclick="exporterMatrice()">
+                                <i class="fas fa-download me-2"></i>
+                                <span>Exporter Matrice</span>
+                            </button>
+                            <button class="action-btn-modern tertiary" onclick="actualiserMatrice()">
+                                <i class="fas fa-sync-alt me-2"></i>
+                                <span>Actualiser</span>
+                            </button>
+                            {% endif %}
+                            <a href="{{ url_for('risques_archives') }}" class="action-btn-modern warning">
+                                <i class="fas fa-archive me-2"></i>
+                                <span>Risques Archivés</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Matrice des risques sobre -->
+        <div class="col-md-8 mb-4">
+            <div class="card-modern matrix-container">
+                <div class="card-header-modern d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <div class="header-icon-sm">
+                            <i class="fas fa-chart-network"></i>
+                        </div>
+                        <h5 class="mb-0 ms-2" id="matriceTitre">Matrice des Risques</h5>
+                    </div>
+                    <div class="matrix-controls">
+                        <button class="btn-control" onclick="ouvrirVuePleine()" title="Vue plein écran">
+                            <i class="fas fa-expand"></i>
+                        </button>
+                        <button class="btn-control" onclick="exporterMatrice()" title="Exporter">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button class="btn-control" onclick="actualiserMatrice()" title="Actualiser">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body p-3 text-center matrix-preview">
+                    <!-- Matrice Classique -->
+                    <div id="matriceClassique" class="matrice-container">
+                        {% if matrice_classique %}
+                            <img src="data:image/png;base64,{{ matrice_classique }}" 
+                                 alt="Matrice classique" 
+                                 class="img-fluid rounded matrix-image clickable-matrix" 
+                                 onclick="ouvrirVuePleine()">
+                        {% else %}
+                            <div class="empty-matrix-state">
+                                <i class="fas fa-chart-bar fa-3x text-muted mb-3"></i>
+                                <h6 class="text-muted">Aucune donnée disponible</h6>
+                                <p class="text-muted small">Les risques n'ont pas encore été évalués</p>
+                                <a href="{{ url_for('nouveau_risque', cartographie_id=cartographie.id) }}" 
+                                   class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus me-1"></i>Ajouter un risque
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Matrice Criticité -->
+                    <div id="matriceCriticite" class="matrice-container" style="display: none;">
+                        {% if matrice_criticite %}
+                            <img src="data:image/png;base64,{{ matrice_criticite }}" 
+                                 alt="Matrice de criticité" 
+                                 class="img-fluid rounded matrix-image clickable-matrix" 
+                                 onclick="ouvrirVuePleine()">
+                        {% else %}
+                            <div class="empty-matrix-state">
+                                <i class="fas fa-exclamation-triangle fa-3x text-muted mb-3"></i>
+                                <h6 class="text-muted">Aucune donnée disponible</h6>
+                                <p class="text-muted small">Les risques n'ont pas encore été évalués</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                    
+                    <!-- Matrice Priorisation -->
+                    <div id="matricePriorisation" class="matrice-container" style="display: none;">
+                        {% if matrice_priorisation %}
+                            <img src="data:image/png;base64,{{ matrice_priorisation }}" 
+                                 alt="Matrice de priorisation" 
+                                 class="img-fluid rounded matrix-image clickable-matrix" 
+                                 onclick="ouvrirVuePleine()">
+                        {% else %}
+                            <div class="empty-matrix-state">
+                                <i class="fas fa-sort-amount-down-alt fa-3x text-muted mb-3"></i>
+                                <h6 class="text-muted">Aucune donnée disponible</h6>
+                                <p class="text-muted small">Les risques n'ont pas encore été évalués</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Matrice Surbrillance -->
+                    <div id="matriceSurbrillance" class="matrice-container" style="display: none;">
+                        {% if matrice_surbrillance %}
+                            <div class="matrix-alert">
+                                <i class="fas fa-mouse-pointer me-2"></i> 
+                                Cliquez sur un risque dans le tableau pour le voir en surbrillance
+                            </div>
+                            <img src="data:image/png;base64,{{ matrice_surbrillance }}" 
+                                 alt="Matrice avec surbrillance" 
+                                 class="img-fluid rounded matrix-image clickable-matrix" 
+                                 onclick="ouvrirVuePleine()">
+                        {% else %}
+                            <div class="empty-matrix-state">
+                                <i class="fas fa-bullseye fa-3x text-muted mb-3"></i>
+                                <h6 class="text-muted">Aucune donnée disponible</h6>
+                                <p class="text-muted small">Les risques n'ont pas encore été évalués</p>
+                                <a href="{{ url_for('nouveau_risque', cartographie_id=cartographie.id) }}" 
+                                   class="btn btn-primary btn-sm">
+                                    <i class="fas fa-plus me-1"></i>Ajouter un risque
+                                </a>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <!-- Légende sobre -->
+                <div class="card-footer-modern">
+                    <div class="legend-under-matrix">
+                        <div class="legend-title">
+                            <i class="fas fa-key me-2"></i>Légende
+                        </div>
+                        <div class="legend-items-compact">
+                            <div class="legend-item-compact">
+                                <div class="legend-color bg-success"></div>
+                                <span class="legend-text">Faible (1-4)</span>
+                            </div>
+                            <div class="legend-item-compact">
+                                <div class="legend-color bg-warning"></div>
+                                <span class="legend-text">Moyen (5-10)</span>
+                            </div>
+                            <div class="legend-item-compact">
+                                <div class="legend-color bg-orange"></div>
+                                <span class="legend-text">Élevé (11-16)</span>
+                            </div>
+                            <div class="legend-item-compact">
+                                <div class="legend-color bg-danger"></div>
+                                <span class="legend-text">Critique (17-25)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tableau de Bordeaux sobre -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card-modern bordeaux-background">
+                <div class="card-header-modern">
+                    <div class="d-flex align-items-center">
+                        <div class="header-icon-sm">
+                            <i class="fas fa-table"></i>
+                        </div>
+                        <h5 class="mb-0 ms-2">Tableau de Bordeaux</h5>
+                        <span class="badge-modern ms-3">{{ cartographie.risques|rejectattr('is_archived')|list|length }} risques analysés</span>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <!-- Actions Prioritaires -->
+                        <div class="col-xl-3 col-md-6">
+                            <div class="bordeaux-card critical">
+                                <div class="bordeaux-header">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center">
+                                            <div class="bordeaux-icon">
+                                                <i class="fas fa-exclamation-circle"></i>
+                                            </div>
+                                            <span class="bordeaux-title">Actions Prioritaires</span>
+                                        </div>
+                                        <span class="bordeaux-count">{{ tableau_bordeaux.actions_prioritaires|selectattr('risque.is_archived', 'false')|list|length }}</span>
+                                    </div>
+                                </div>
+                                <div class="bordeaux-body">
+                                    {% set critiques_actifs = tableau_bordeaux.actions_prioritaires|selectattr('risque.is_archived', 'false')|list %}
+                                    {% if critiques_actifs %}
+                                        {% for item in critiques_actifs %}
+                                        <div class="risk-card-modern">
+                                            <div class="risk-header-modern">
+                                                <a href="{{ url_for('matrice_risque_specifique', cartographie_id=cartographie.id, risque_id=item.risque.id) }}" 
+                                                   class="risk-reference-modern">
+                                                    {{ item.risque.reference }}
+                                                </a>
+                                                <span class="risk-badge-modern critical">Critique</span>
+                                            </div>
+                                            <p class="risk-description-modern">{{ item.risque.intitule }}</p>
+                                            <div class="risk-footer-modern">
+                                                <span class="risk-score-modern">Score: {{ item.score }}</span>
+                                                <div class="risk-actions-modern">
+                                                    <a href="{{ url_for('detail_risque', id=item.risque.id) }}" 
+                                                       class="risk-action-modern">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    {% include '_risk_actions.html' %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="empty-state-modern">
+                                            <div class="empty-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
+                                            <h6>Aucun risque critique</h6>
+                                            <p>Tous les risques sont sous contrôle</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Surveillance Renforcée -->
+                        <div class="col-xl-3 col-md-6">
+                            <div class="bordeaux-card high">
+                                <div class="bordeaux-header">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center">
+                                            <div class="bordeaux-icon">
+                                                <i class="fas fa-eye"></i>
+                                            </div>
+                                            <span class="bordeaux-title">Surveillance Renforcée</span>
+                                        </div>
+                                        <span class="bordeaux-count">{{ tableau_bordeaux.surveillance_renforcee|selectattr('risque.is_archived', 'false')|list|length }}</span>
+                                    </div>
+                                </div>
+                                <div class="bordeaux-body">
+                                    {% set eleves_actifs = tableau_bordeaux.surveillance_renforcee|selectattr('risque.is_archived', 'false')|list %}
+                                    {% if eleves_actifs %}
+                                        {% for item in eleves_actifs %}
+                                        <div class="risk-card-modern">
+                                            <div class="risk-header-modern">
+                                                <a href="{{ url_for('matrice_risque_specifique', cartographie_id=cartographie.id, risque_id=item.risque.id) }}" 
+                                                   class="risk-reference-modern">
+                                                    {{ item.risque.reference }}
+                                                </a>
+                                                <span class="risk-badge-modern high">Élevé</span>
+                                            </div>
+                                            <p class="risk-description-modern">{{ item.risque.intitule }}</p>
+                                            <div class="risk-footer-modern">
+                                                <span class="risk-score-modern">Score: {{ item.score }}</span>
+                                                <div class="risk-actions-modern">
+                                                    <a href="{{ url_for('detail_risque', id=item.risque.id) }}" 
+                                                       class="risk-action-modern">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    {% with item=item %}
+                                                        {% include '_risk_actions.html' %}
+                                                    {% endwith %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="empty-state-modern">
+                                            <div class="empty-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
+                                            <h6>Aucun risque élevé</h6>
+                                            <p>Risques modérés uniquement</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Surveillance Courante -->
+                        <div class="col-xl-3 col-md-6">
+                            <div class="bordeaux-card medium">
+                                <div class="bordeaux-header">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center">
+                                            <div class="bordeaux-icon">
+                                                <i class="fas fa-chart-line"></i>
+                                            </div>
+                                            <span class="bordeaux-title">Surveillance Courante</span>
+                                        </div>
+                                        <span class="bordeaux-count">{{ tableau_bordeaux.surveillance_courante|selectattr('risque.is_archived', 'false')|list|length }}</span>
+                                    </div>
+                                </div>
+                                <div class="bordeaux-body">
+                                    {% set moyens_actifs = tableau_bordeaux.surveillance_courante|selectattr('risque.is_archived', 'false')|list %}
+                                    {% if moyens_actifs %}
+                                        {% for item in moyens_actifs %}
+                                        <div class="risk-card-modern">
+                                            <div class="risk-header-modern">
+                                                <a href="{{ url_for('matrice_risque_specifique', cartographie_id=cartographie.id, risque_id=item.risque.id) }}" 
+                                                   class="risk-reference-modern">
+                                                    {{ item.risque.reference }}
+                                                </a>
+                                                <span class="risk-badge-modern medium">Moyen</span>
+                                            </div>
+                                            <p class="risk-description-modern">{{ item.risque.intitule }}</p>
+                                            <div class="risk-footer-modern">
+                                                <span class="risk-score-modern">Score: {{ item.score }}</span>
+                                                <div class="risk-actions-modern">
+                                                    <a href="{{ url_for('detail_risque', id=item.risque.id) }}" 
+                                                       class="risk-action-modern">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    {% include '_risk_actions.html' %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="empty-state-modern">
+                                            <div class="empty-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
+                                            <h6>Aucun risque moyen</h6>
+                                            <p>Seulement risques faibles ou critiques</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Actions Limitées -->
+                        <div class="col-xl-3 col-md-6">
+                            <div class="bordeaux-card low">
+                                <div class="bordeaux-header">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="d-flex align-items-center">
+                                            <div class="bordeaux-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
+                                            <span class="bordeaux-title">Actions Limitées</span>
+                                        </div>
+                                        <span class="bordeaux-count">{{ tableau_bordeaux.actions_limitees|selectattr('risque.is_archived', 'false')|list|length }}</span>
+                                    </div>
+                                </div>
+                                <div class="bordeaux-body">
+                                    {% set faibles_actifs = tableau_bordeaux.actions_limitees|selectattr('risque.is_archived', 'false')|list %}
+                                    {% if faibles_actifs %}
+                                        {% for item in faibles_actifs %}
+                                        <div class="risk-card-modern">
+                                            <div class="risk-header-modern">
+                                                <a href="{{ url_for('matrice_risque_specifique', cartographie_id=cartographie.id, risque_id=item.risque.id) }}" 
+                                                   class="risk-reference-modern">
+                                                    {{ item.risque.reference }}
+                                                </a>
+                                                <span class="risk-badge-modern low">Faible</span>
+                                            </div>
+                                            <p class="risk-description-modern">{{ item.risque.intitule }}</p>
+                                            <div class="risk-footer-modern">
+                                                <span class="risk-score-modern">Score: {{ item.score }}</span>
+                                                <div class="risk-actions-modern">
+                                                    <a href="{{ url_for('detail_risque', id=item.risque.id) }}" 
+                                                       class="risk-action-modern">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    {% include '_risk_actions.html' %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <div class="empty-state-modern">
+                                            <div class="empty-icon">
+                                                <i class="fas fa-check-circle"></i>
+                                            </div>
+                                            <h6>Aucun risque faible</h6>
+                                            <p>Tous les risques nécessitent une attention</p>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des risques sobre -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card-modern risks-background">
+                <div class="card-header-modern">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <div class="header-icon-sm">
+                                <i class="fas fa-list-ul"></i>
+                            </div>
+                            <h5 class="mb-0 ms-2">Liste des Risques</h5>
+                        </div>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge-modern">{{ cartographie.risques|rejectattr('is_archived')|list|length }} risques actifs</span>
+                            <button class="btn-filter" onclick="toggleFiltres()">
+                                <i class="fas fa-filter me-2"></i> Filtres
+                            </button>
+                            <a href="{{ url_for('risques_archives') }}" class="btn btn-outline-warning btn-sm">
+                                <i class="fas fa-archive me-1"></i> Voir archives
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% set risques_actifs = cartographie.risques|rejectattr('is_archived')|list %}
+                    {% if risques_actifs %}
+                    <div id="filtresSection" class="filters-panel" style="display: none;">
+                        <div class="filter-grid">
+                            <!-- Filtre de hiérarchisation par criticité -->
+                            <div class="filter-group">
+                                <label class="filter-label">Hiérarchisation</label>
+                                <select class="filter-select" onchange="hierarchiserRisques(this.value)">
+                                    <option value="score_desc">Score décroissant ▼</option>
+                                    <option value="score_asc">Score croissant ▲</option>
+                                    <option value="niveau_critique">Niveau critique d'abord</option>
+                                    <option value="impact_desc">Impact décroissant</option>
+                                    <option value="probabilite_desc">Probabilité décroissante</option>
+                                    <option value="reference">Par référence</option>
+                                    <option value="categorie">Par catégorie</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label class="filter-label">Niveau de risque</label>
+                                <select class="filter-select" onchange="filtrerTableau(this.value)">
+                                    <option value="tous">Tous les niveaux</option>
+                                    <option value="Critique">Critique</option>
+                                    <option value="Élevé">Élevé</option>
+                                    <option value="Moyen">Moyen</option>
+                                    <option value="Faible">Faible</option>
+                                    <option value="Non évalué">À évaluer</option>
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label class="filter-label">Catégorie</label>
+                                <select class="filter-select" onchange="filtrerParCategorie(this.value)">
+                                    <option value="tous">Toutes les catégories</option>
+                                    {% set categories = risques_actifs|map(attribute='categorie')|unique|list %}
+                                    {% for categorie in categories %}
+                                        <option value="{{ categorie }}">{{ categorie }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <label class="filter-label">Recherche</label>
+                                <div class="search-box">
+                                    <i class="fas fa-search search-icon"></i>
+                                    <input type="text" class="search-input" placeholder="Référence ou intitulé..." onkeyup="rechercherRisque(this.value)">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Indicateur de tri actif -->
+                        <div id="triActif" class="active-filter-indicator" style="display: none; margin-top: 1rem;">
+                            <span class="filter-badge">
+                                <i class="fas fa-sort-amount-down me-1"></i>
+                                <span id="triLabel">Tri actif</span>
+                                <button class="btn-close-filter" onclick="reinitialiserTri()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="table-modern-container">
+                        <table class="table-modern" id="tableauRisques">
+                            <thead>
+                                <tr>
+                                    <th>RÉFÉRENCE</th>
+                                    <th>INTITULÉ</th>
+                                    <th>CATÉGORIE</th>
+                                    <th>ÉVALUATION</th>
+                                    <th>IMPACT/PROB</th>
+                                    <th>NIVEAU</th>
+                                    <th class="text-end">ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for risque in risques_actifs %}
+                                {% set derniere_eval = risque.evaluations|sort(attribute='created_at', reverse=true)|first %}
+                                <tr class="risk-row-modern" 
+                                    data-niveau="{{ derniere_eval.niveau_risque if derniere_eval else 'Non évalué' }}" 
+                                    data-categorie="{{ risque.categorie }}"
+                                    onclick="highlightRisk('{{ risque.id }}')">
+                                    <td>
+                                        <div class="risk-ref">{{ risque.reference }}</div>
+                                    </td>
+                                    <td>
+                                        <div class="risk-title">{{ risque.intitule }}</div>
+                                        {% if risque.description %}
+                                        <div class="risk-desc">{{ risque.description|truncate(60) }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="category-tag">{{ risque.categorie }}</span>
+                                    </td>
+                                    <td>
+                                        {% if derniere_eval and derniere_eval.created_at %}
+                                        <div class="eval-date">{{ derniere_eval.created_at.strftime('%d/%m/%Y') }}</div>
+                                        {% else %}
+                                        <div class="eval-date text-muted">Non évalué</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if derniere_eval %}
+                                            {% set impact_final = derniere_eval.impact_conf or derniere_eval.impact_val or derniere_eval.impact_pre %}
+                                            {% set probabilite_final = derniere_eval.probabilite_conf or derniere_eval.probabilite_val or derniere_eval.probabilite_pre %}
+                                            <div class="score-badges">
+                                                <span class="impact-badge">{{ impact_final }}/5</span>
+                                                <span class="prob-badge">{{ probabilite_final }}/5</span>
+                                            </div>
+                                        {% else %}
+                                            <span class="text-muted">-/-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if derniere_eval %}
+                                            {% set niveau_final = derniere_eval.niveau_risque %}
+                                            {% if niveau_final == 'Critique' %}
+                                            <span class="level-badge critical">{{ niveau_final }}</span>
+                                            {% elif niveau_final == 'Élevé' %}
+                                            <span class="level-badge high">{{ niveau_final }}</span>
+                                            {% elif niveau_final == 'Moyen' %}
+                                            <span class="level-badge medium">{{ niveau_final }}</span>
+                                            {% else %}
+                                            <span class="level-badge low">{{ niveau_final }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="level-badge bg-secondary">Non évalué</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <a href="{{ url_for('matrice_risque_specifique', cartographie_id=cartographie.id, risque_id=risque.id) }}" 
+                                               class="btn-action matrix" 
+                                               title="Voir sur matrice">
+                                                <i class="fas fa-bullseye"></i>
+                                            </a>
+                                            <a href="{{ url_for('detail_risque', id=risque.id) }}" 
+                                               class="btn-action view" 
+                                               title="Voir détail">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <!-- Remplacer l'ancien lien d'évaluation -->
+                                            <a href="{{ url_for('evaluer_risque_triphase', id=risque.id) }}" 
+                                            class="btn-action evaluate" 
+                                            title="Évaluer en 3 phases">
+                                            <i class="fas fa-chart-bar"></i>
+                                            </a>
+                                            {% if not risque.kri %}
+                                            <a href="{{ url_for('nouveau_kri', risque_id=risque.id) }}" 
+                                               class="btn-action kri"
+                                               title="Créer KRI">
+                                                <i class="fas fa-chart-line"></i>
+                                            </a>
+                                            {% endif %}
+                                            
+                                            <!-- Menu déroulant pour actions supplémentaires -->
+                                            <div class="btn-group">
+                                                <button type="button" class="btn-action more" title="Plus d'actions" data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end">
+                                                    <li>
+                                                        <a class="dropdown-item text-warning" 
+                                                           href="{{ url_for('archiver_risque', id=risque.id) }}">
+                                                            <i class="fas fa-archive me-2"></i>Archiver
+                                                        </a>
+                                                    </li>
+                                                    {% if not risque.evaluations %}
+                                                    <li><hr class="dropdown-divider"></li>
+                                                    <li>
+                                                        <form method="POST" action="{{ url_for('supprimer_risque', id=risque.id) }}" 
+                                                              class="d-inline">
+                                                            <button type="submit" class="dropdown-item text-danger" 
+                                                                    onclick="return confirm('Êtes-vous sûr de vouloir supprimer définitivement ce risque ?')">
+                                                                <i class="fas fa-trash me-2"></i>Supprimer
+                                                            </button>
+                                                        </form>
+                                                    </li>
+                                                    {% endif %}
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state-full">
+                        <div class="empty-illustration">
+                            <i class="fas fa-map-marked-alt"></i>
+                        </div>
+                        <h3 class="empty-title">Aucun risque identifié</h3>
+                        <p class="empty-description">Commencez par ajouter des risques à cette cartographie pour analyser votre exposition.</p>
+                        <a href="{{ url_for('nouveau_risque', cartographie_id=cartographie.id) }}" class="btn-primary-modern">
+                            <i class="fas fa-plus me-2"></i> Ajouter le premier risque
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour la vue en plein écran -->
+<div class="modal fade" id="matrixModal" tabindex="-1" aria-labelledby="matrixModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="matrixModalLabel">Matrice des Risques - Vue Détaillée</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="fullscreenMatrix" src="" alt="Matrice en plein écran" class="img-fluid">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <button type="button" class="btn btn-primary" onclick="exporterMatrice()">
+                    <i class="fas fa-download me-2"></i>Exporter
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let matriceActuelle = 'classique';
+let risqueSelectionne = null;
+
+function changerMatrice(type) {
+    document.querySelectorAll('.matrice-container').forEach(container => {
+        container.style.display = 'none';
+    });
+    
+    document.getElementById('matrice' + type.charAt(0).toUpperCase() + type.slice(1)).style.display = 'block';
+    
+    const titres = {
+        'classique': 'Matrice des Risques',
+        'criticite': 'Matrice de Criticité', 
+        'priorisation': 'Matrice de Priorisation',
+        'surbrillance': 'Visualisation des Risques'
+    };
+    document.getElementById('matriceTitre').textContent = titres[type];
+    
+    document.querySelectorAll('.matrix-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.currentTarget.classList.add('active');
+    
+    matriceActuelle = type;
+}
+
+function highlightRisk(risqueId) {
+    risqueSelectionne = risqueId;
+    if (matriceActuelle === 'surbrillance') {
+        window.location.href = `{{ url_for('matrice_risque_specifique', cartographie_id=cartographie.id, risque_id=0) }}`.replace('0', risqueId);
+    }
+}
+
+function ouvrirVuePleine() {
+    const container = document.querySelector('.matrice-container[style*="display: block"]');
+    const img = container?.querySelector('img');
+    
+    if (!img) {
+        alert('Aucune matrice disponible à afficher en plein écran');
+        return;
+    }
+    
+    const fullscreenImg = document.getElementById('fullscreenMatrix');
+    fullscreenImg.src = img.src;
+    
+    const modal = new bootstrap.Modal(document.getElementById('matrixModal'));
+    modal.show();
+}
+
+function exporterMatrice() {
+    const container = document.querySelector('.matrice-container[style*="display: block"]');
+    const img = container?.querySelector('img');
+    
+    if (!img) {
+        alert('Aucune matrice disponible à exporter');
+        return;
+    }
+    
+    const link = document.createElement('a');
+    link.download = 'matrice-' + matriceActuelle + '-{{ cartographie.nom }}.png';
+    link.href = img.src;
+    link.click();
+}
+
+function actualiserMatrice() {
+    window.location.reload();
+}
+
+function toggleFiltres() {
+    const filtresSection = document.getElementById('filtresSection');
+    filtresSection.style.display = filtresSection.style.display === 'none' ? 'block' : 'none';
+}
+
+function filtrerTableau(niveau) {
+    const lignes = document.querySelectorAll('#tableauRisques tbody tr');
+    lignes.forEach(ligne => {
+        const niveauLigne = ligne.getAttribute('data-niveau');
+        if (niveau === 'tous' || niveauLigne === niveau) {
+            ligne.style.display = '';
+        } else {
+            ligne.style.display = 'none';
+        }
+    });
+}
+
+function filtrerParCategorie(categorie) {
+    const lignes = document.querySelectorAll('#tableauRisques tbody tr');
+    lignes.forEach(ligne => {
+        const categorieLigne = ligne.getAttribute('data-categorie');
+        if (categorie === 'tous' || categorieLigne === categorie) {
+            ligne.style.display = '';
+        } else {
+            ligne.style.display = 'none';
+        }
+    });
+}
+
+function rechercherRisque(terme) {
+    const lignes = document.querySelectorAll('#tableauRisques tbody tr');
+    const termeMin = terme.toLowerCase();
+    
+    lignes.forEach(ligne => {
+        const texteLigne = ligne.textContent.toLowerCase();
+        if (texteLigne.includes(termeMin)) {
+            ligne.style.display = '';
+        } else {
+            ligne.style.display = 'none';
+        }
+    });
+}
+
+// Fonctions de hiérarchisation des risques
+function hierarchiserRisques(critere) {
+    const lignes = Array.from(document.querySelectorAll('#tableauRisques tbody tr'));
+    const tbody = document.querySelector('#tableauRisques tbody');
+    
+    // Afficher l'indicateur de tri actif
+    const triActif = document.getElementById('triActif');
+    const triLabel = document.getElementById('triLabel');
+    
+    let critereLabel = '';
+    
+    switch(critere) {
+        case 'score_desc':
+            critereLabel = 'Score décroissant';
+            trierParScore(lignes, 'desc');
+            break;
+        case 'score_asc':
+            critereLabel = 'Score croissant';
+            trierParScore(lignes, 'asc');
+            break;
+        case 'niveau_critique':
+            critereLabel = 'Niveau critique d\'abord';
+            trierParNiveauCriticite(lignes);
+            break;
+        case 'impact_desc':
+            critereLabel = 'Impact décroissant';
+            trierParImpact(lignes, 'desc');
+            break;
+        case 'probabilite_desc':
+            critereLabel = 'Probabilité décroissante';
+            trierParProbabilite(lignes, 'desc');
+            break;
+        case 'reference':
+            critereLabel = 'Par référence';
+            trierParReference(lignes);
+            break;
+        case 'categorie':
+            critereLabel = 'Par catégorie';
+            trierParCategorie(lignes);
+            break;
+        default:
+            critereLabel = 'Tri personnalisé';
+    }
+    
+    // Mettre à jour l'interface
+    triLabel.textContent = critereLabel;
+    triActif.style.display = 'block';
+    
+    // Réappliquer les filtres après le tri
+    reappliquerFiltres();
+}
+
+function trierParScore(lignes, ordre) {
+    lignes.sort((a, b) => {
+        const scoreA = getScoreFromRow(a);
+        const scoreB = getScoreFromRow(b);
+        
+        if (ordre === 'desc') {
+            return scoreB - scoreA;
+        } else {
+            return scoreA - scoreB;
+        }
+    });
+    
+    reordonnerTableau(lignes);
+}
+
+function trierParNiveauCriticite(lignes) {
+    const ordreNiveaux = {
+        'Critique': 1,
+        'Élevé': 2,
+        'Moyen': 3,
+        'Faible': 4,
+        'Non évalué': 5
+    };
+    
+    lignes.sort((a, b) => {
+        const niveauA = a.getAttribute('data-niveau') || 'Non évalué';
+        const niveauB = b.getAttribute('data-niveau') || 'Non évalué';
+        
+        // Si même niveau, trier par score décroissant
+        if (ordreNiveaux[niveauA] === ordreNiveaux[niveauB]) {
+            const scoreA = getScoreFromRow(a);
+            const scoreB = getScoreFromRow(b);
+            return scoreB - scoreA;
+        }
+        
+        return ordreNiveaux[niveauA] - ordreNiveaux[niveauB];
+    });
+    
+    reordonnerTableau(lignes);
+}
+
+function trierParImpact(lignes, ordre) {
+    lignes.sort((a, b) => {
+        const impactA = getImpactFromRow(a);
+        const impactB = getImpactFromRow(b);
+        
+        if (ordre === 'desc') {
+            return impactB - impactA;
+        } else {
+            return impactA - impactB;
+        }
+    });
+    
+    reordonnerTableau(lignes);
+}
+
+function trierParProbabilite(lignes, ordre) {
+    lignes.sort((a, b) => {
+        const probA = getProbabiliteFromRow(a);
+        const probB = getProbabiliteFromRow(b);
+        
+        if (ordre === 'desc') {
+            return probB - probA;
+        } else {
+            return probA - probB;
+        }
+    });
+    
+    reordonnerTableau(lignes);
+}
+
+function trierParReference(lignes) {
+    lignes.sort((a, b) => {
+        const refA = a.querySelector('.risk-ref').textContent;
+        const refB = b.querySelector('.risk-ref').textContent;
+        return refA.localeCompare(refB);
+    });
+    
+    reordonnerTableau(lignes);
+}
+
+function trierParCategorie(lignes) {
+    lignes.sort((a, b) => {
+        const catA = a.getAttribute('data-categorie');
+        const catB = b.getAttribute('data-categorie');
+        return catA.localeCompare(catB);
+    });
+    
+    reordonnerTableau(lignes);
+}
+
+function getScoreFromRow(row) {
+    const scoreElement = row.querySelector('.risk-score-modern');
+    if (scoreElement) {
+        const scoreText = scoreElement.textContent;
+        const match = scoreText.match(/Score:\s*(\d+)/);
+        return match ? parseInt(match[1]) : 0;
+    }
+    
+    // Si pas de score dans le tableau, essayer de calculer depuis impact/probabilité
+    const impact = getImpactFromRow(row);
+    const probabilite = getProbabiliteFromRow(row);
+    return impact * probabilite;
+}
+
+function getImpactFromRow(row) {
+    const impactElement = row.querySelector('.impact-badge');
+    if (impactElement) {
+        const impactText = impactElement.textContent;
+        const match = impactText.match(/(\d+)\/5/);
+        return match ? parseInt(match[1]) : 0;
+    }
+    return 0;
+}
+
+function getProbabiliteFromRow(row) {
+    const probElement = row.querySelector('.prob-badge');
+    if (probElement) {
+        const probText = probElement.textContent;
+        const match = probText.match(/(\d+)\/5/);
+        return match ? parseInt(match[1]) : 0;
+    }
+    return 0;
+}
+
+function reordonnerTableau(lignes) {
+    const tbody = document.querySelector('#tableauRisques tbody');
+    tbody.innerHTML = '';
+    lignes.forEach(ligne => {
+        tbody.appendChild(ligne);
+    });
+}
+
+function reinitialiserTri() {
+    const lignes = Array.from(document.querySelectorAll('#tableauRisques tbody tr'));
+    
+    // Réordonner par ordre initial (par référence)
+    lignes.sort((a, b) => {
+        const refA = a.querySelector('.risk-ref').textContent;
+        const refB = b.querySelector('.risk-ref').textContent;
+        return refA.localeCompare(refB);
+    });
+    
+    reordonnerTableau(lignes);
+    
+    // Masquer l'indicateur de tri
+    document.getElementById('triActif').style.display = 'none';
+    
+    // Réinitialiser le select
+    document.querySelector('select[onchange="hierarchiserRisques(this.value)"]').value = 'score_desc';
+    
+    // Réappliquer les filtres
+    reappliquerFiltres();
+}
+
+function reappliquerFiltres() {
+    // Réappliquer les filtres actifs après un tri
+    const filtreNiveau = document.querySelector('select[onchange="filtrerTableau(this.value)"]').value;
+    const filtreCategorie = document.querySelector('select[onchange="filtrerParCategorie(this.value)"]').value;
+    const recherche = document.querySelector('.search-input').value;
+    
+    if (filtreNiveau !== 'tous') filtrerTableau(filtreNiveau);
+    if (filtreCategorie !== 'tous') filtrerParCategorie(filtreCategorie);
+    if (recherche) rechercherRisque(recherche);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    changerMatrice('classique');
+    
+    // Petit délai pour s'assurer que le DOM est complètement chargé
+    setTimeout(() => {
+        hierarchiserRisques('score_desc');
+    }, 100);
+    
+    const formsSuppression = document.querySelectorAll('form[action*="supprimer"]');
+    formsSuppression.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer ce risque ? Cette action est irréversible.')) {
+                e.preventDefault();
+            }
+        });
+    });
+    
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[title]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+    
+    const lignes = document.querySelectorAll('.risk-row-modern');
+    lignes.forEach(ligne => {
+        ligne.style.cursor = 'pointer';
+        ligne.addEventListener('mouseenter', function() {
+            this.style.backgroundColor = '#f8f9fa';
+        });
+        ligne.addEventListener('mouseleave', function() {
+            this.style.backgroundColor = '';
+        });
+    });
+});
+</script>
+
+<style>
+/* Variables sobres */
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #34495e;
+    --accent-color: #3498db;
+    --success-color: #27ae60;
+    --warning-color: #f39c12;
+    --danger-color: #e74c3c;
+    --light-gray: #ecf0f1;
+    --border-color: #bdc3c7;
+    --shadow: 0 2px 10px rgba(0,0,0,0.08);
+    --shadow-hover: 0 4px 15px rgba(0,0,0,0.12);
+    --border-radius: 8px;
+    --border-radius-sm: 6px;
+}
+
+/* En-tête sobre */
+.page-header-modern {
+    background: var(--primary-color);
+    color: white;
+    padding: 1.5rem 0;
+    margin: -1rem -1rem 2rem -1rem;
+    box-shadow: var(--shadow);
+}
+
+.header-icon {
+    font-size: 2rem;
+    color: rgba(255,255,255,0.9);
+}
+
+.page-title {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+    color: white;
+}
+
+.cartographie-badge {
+    background: rgba(255,255,255,0.15);
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-right: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.page-subtitle {
+    font-size: 0.95rem;
+    opacity: 0.8;
+}
+
+.btn-modern {
+    border-radius: var(--border-radius-sm);
+    padding: 0.6rem 1.2rem;
+    font-weight: 500;
+    border: none;
+    transition: all 0.2s ease;
+    font-size: 0.9rem;
+}
+
+.btn-modern:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+}
+
+/* Cartes sobres */
+.card-modern {
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--shadow);
+    border: 1px solid var(--light-gray);
+    transition: all 0.2s ease;
+}
+
+.card-modern:hover {
+    box-shadow: var(--shadow-hover);
+}
+
+.card-header-modern {
+    background: white;
+    border-bottom: 1px solid var(--light-gray);
+    padding: 1rem 1.25rem;
+    border-radius: var(--border-radius) var(--border-radius) 0 0 !important;
+}
+
+.card-footer-modern {
+    background: #f8f9fa;
+    border-top: 1px solid var(--light-gray);
+    padding: 1rem 1.25rem;
+    border-radius: 0 0 var(--border-radius) var(--border-radius);
+}
+
+.header-icon-sm {
+    width: 32px;
+    height: 32px;
+    background: var(--accent-color);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 0.9rem;
+}
+
+/* Arrière-plans spéciaux */
+.bordeaux-background {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border-left: 4px solid #8B0000;
+}
+
+.risks-background {
+    background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+    border-left: 4px solid var(--primary-color);
+}
+
+/* Sélecteur de matrice sobre */
+.matrix-selector {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.selector-label {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}
+
+.selector-buttons {
+    display: flex;
+    gap: 0.75rem;
+    flex: 1;
+}
+
+.matrix-btn {
+    flex: 1;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-sm);
+    padding: 1rem 0.75rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: var(--secondary-color);
+}
+
+.matrix-btn:hover,
+.matrix-btn.active {
+    background: var(--accent-color);
+    color: white;
+    border-color: var(--accent-color);
+    transform: translateY(-1px);
+}
+
+.matrix-icon {
+    font-size: 1.25rem;
+    margin-bottom: 0.4rem;
+}
+
+.matrix-btn span {
+    font-weight: 500;
+    font-size: 0.8rem;
+}
+
+/* Panel d'informations sobre */
+.info-panel {
+    background: white;
+}
+
+.info-panel .card-header-modern {
+    background: white;
+    color: var(--primary-color);
+    border-bottom: 1px solid var(--light-gray);
+}
+
+.info-grid {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.info-card {
+    background: var(--light-gray);
+    border-radius: var(--border-radius-sm);
+    padding: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: all 0.2s ease;
+}
+
+.info-card:hover {
+    background: #e0e0e0;
+}
+
+.info-card.highlight {
+    background: var(--accent-color);
+    color: white;
+}
+
+.info-icon {
+    width: 40px;
+    height: 40px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.info-card:not(.highlight) .info-icon {
+    background: var(--accent-color);
+    color: white;
+}
+
+.info-content label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    opacity: 0.8;
+    margin-bottom: 0.2rem;
+    display: block;
+}
+
+.info-value {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.info-value-large {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.info-card.highlight .info-content label,
+.info-card.highlight .info-value,
+.info-card.highlight .info-value-large {
+    color: white;
+}
+
+/* Légende sobre */
+.legend-under-matrix {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+}
+
+.legend-title {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+.legend-items-compact {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    flex: 1;
+}
+
+.legend-item-compact {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.legend-text {
+    font-size: 0.75rem;
+    color: var(--secondary-color);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+/* Statistiques sobres */
+.stats-section {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--light-gray);
+}
+
+.section-title {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.75rem;
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
+.stats-grid {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.stat-item {
+    background: var(--light-gray);
+    border-radius: var(--border-radius-sm);
+    padding: 0.75rem;
+    transition: all 0.2s ease;
+}
+
+.stat-item:hover {
+    background: #e0e0e0;
+}
+
+.stat-item.critical { border-left: 3px solid var(--danger-color); }
+.stat-item.high { border-left: 3px solid var(--warning-color); }
+.stat-item.medium { border-left: 3px solid var(--accent-color); }
+.stat-item.low { border-left: 3px solid var(--success-color); }
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    opacity: 0.9;
+    margin-bottom: 0.4rem;
+    font-weight: 500;
+}
+
+.stat-bar {
+    background: rgba(0,0,0,0.1);
+    height: 3px;
+    border-radius: 2px;
+    overflow: hidden;
+}
+
+.stat-progress {
+    height: 100%;
+    transition: width 0.3s ease;
+}
+
+.stat-item.critical .stat-progress { background: var(--danger-color); }
+.stat-item.high .stat-progress { background: var(--warning-color); }
+.stat-item.medium .stat-progress { background: var(--accent-color); }
+.stat-item.low .stat-progress { background: var(--success-color); }
+
+/* Actions rapides sobres */
+.quick-actions-modern {
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--light-gray);
+}
+
+.actions-grid-modern {
+    display: grid;
+    gap: 0.5rem;
+}
+
+.action-btn-modern {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    border-radius: var(--border-radius-sm);
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: none;
+    font-size: 0.85rem;
+}
+
+.action-btn-modern.primary {
+    background: var(--accent-color);
+    color: white;
+}
+
+.action-btn-modern.secondary {
+    background: var(--secondary-color);
+    color: white;
+}
+
+.action-btn-modern.tertiary {
+    background: var(--light-gray);
+    color: var(--secondary-color);
+}
+
+.action-btn-modern.warning {
+    background: var(--warning-color);
+    color: white;
+}
+
+.action-btn-modern:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+    color: white;
+}
+
+/* Contrôles de matrice */
+.matrix-controls {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.btn-control {
+    width: 32px;
+    height: 32px;
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--secondary-color);
+    transition: all 0.2s ease;
+    font-size: 0.8rem;
+}
+
+.btn-control:hover {
+    background: var(--accent-color);
+    color: white;
+    border-color: var(--accent-color);
+}
+
+.matrix-preview {
+    background: white;
+    border-radius: var(--border-radius-sm);
+}
+
+.matrix-alert {
+    background: var(--warning-color);
+    color: white;
+    padding: 0.75rem 1rem;
+    border-radius: var(--border-radius-sm);
+    margin-bottom: 1rem;
+    font-weight: 500;
+    font-size: 0.85rem;
+}
+
+/* Cartes Bordeaux sobres */
+.bordeaux-card {
+    border-radius: var(--border-radius);
+    overflow: hidden;
+    height: 100%;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow);
+    background: white;
+}
+
+.bordeaux-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+}
+
+.bordeaux-card.critical { border-top: 3px solid var(--danger-color); }
+.bordeaux-card.high { border-top: 3px solid var(--warning-color); }
+.bordeaux-card.medium { border-top: 3px solid var(--accent-color); }
+.bordeaux-card.low { border-top: 3px solid var(--success-color); }
+
+.bordeaux-header {
+    background: white;
+    padding: 1.25rem;
+    border-bottom: 1px solid var(--light-gray);
+}
+
+.bordeaux-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 0.75rem;
+    color: white;
+    font-size: 0.9rem;
+}
+
+.bordeaux-card.critical .bordeaux-icon { background: var(--danger-color); }
+.bordeaux-card.high .bordeaux-icon { background: var(--warning-color); }
+.bordeaux-card.medium .bordeaux-icon { background: var(--accent-color); }
+.bordeaux-card.low .bordeaux-icon { background: var(--success-color); }
+
+.bordeaux-title {
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 0.9rem;
+}
+
+.bordeaux-count {
+    background: var(--light-gray);
+    padding: 0.4rem 0.8rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.bordeaux-card.critical .bordeaux-count { color: var(--danger-color); }
+.bordeaux-card.high .bordeaux-count { color: var(--warning-color); }
+.bordeaux-card.medium .bordeaux-count { color: var(--accent-color); }
+.bordeaux-card.low .bordeaux-count { color: var(--success-color); }
+
+.bordeaux-body {
+    padding: 1.25rem;
+    background: #f8f9fa;
+    height: calc(100% - 80px);
+}
+
+/* Cartes de risque sobres */
+.risk-card-modern {
+    background: white;
+    border-radius: var(--border-radius-sm);
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border-left: 3px solid;
+    transition: all 0.2s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.risk-card-modern:hover {
+    transform: translateX(3px);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+.risk-card-modern .risk-header-modern {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 0.5rem;
+}
+
+.risk-reference-modern {
+    font-weight: 600;
+    color: var(--primary-color);
+    text-decoration: none;
+    font-size: 0.95rem;
+}
+
+.risk-reference-modern:hover {
+    color: var(--accent-color);
+}
+
+.risk-badge-modern {
+    padding: 0.3rem 0.6rem;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.risk-badge-modern.critical { background: var(--danger-color); color: white; }
+.risk-badge-modern.high { background: var(--warning-color); color: white; }
+.risk-badge-modern.medium { background: var(--accent-color); color: white; }
+.risk-badge-modern.low { background: var(--success-color); color: white; }
+
+.risk-description-modern {
+    color: var(--secondary-color);
+    margin-bottom: 0.75rem;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.risk-footer-modern {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.risk-score-modern {
+    background: var(--light-gray);
+    padding: 0.3rem 0.6rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.8rem;
+    color: var(--primary-color);
+}
+
+.risk-actions-modern {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.risk-action-modern {
+    color: var(--secondary-color);
+    text-decoration: none;
+    padding: 0.4rem;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    background: var(--light-gray);
+    font-size: 0.8rem;
+}
+
+.risk-action-modern:hover {
+    background: var(--accent-color);
+    color: white;
+}
+
+/* États vides sobres */
+.empty-state-modern {
+    text-align: center;
+    padding: 2rem 1.5rem;
+    color: var(--secondary-color);
+}
+
+.empty-icon {
+    font-size: 2rem;
+    margin-bottom: 0.75rem;
+    opacity: 0.5;
+}
+
+.empty-state-modern h6 {
+    margin-bottom: 0.4rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    font-size: 0.9rem;
+}
+
+.empty-state-modern p {
+    font-size: 0.8rem;
+    margin: 0;
+}
+
+.empty-state-full {
+    text-align: center;
+    padding: 3rem 2rem;
+}
+
+.empty-illustration {
+    font-size: 3rem;
+    color: var(--secondary-color);
+    margin-bottom: 1rem;
+    opacity: 0.5;
+}
+
+.empty-title {
+    color: var(--primary-color);
+    margin-bottom: 0.75rem;
+    font-weight: 600;
+    font-size: 1.25rem;
+}
+
+.empty-description {
+    color: var(--secondary-color);
+    margin-bottom: 1.5rem;
+    font-size: 0.95rem;
+}
+
+.btn-primary-modern {
+    background: var(--accent-color);
+    color: white;
+    padding: 0.75rem 1.5rem;
+    border-radius: var(--border-radius-sm);
+    text-decoration: none;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: none;
+    font-size: 0.9rem;
+}
+
+.btn-primary-modern:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+    color: white;
+}
+
+/* Badges sobres */
+.badge-modern {
+    background: var(--accent-color);
+    color: white;
+    padding: 0.4rem 0.8rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.8rem;
+}
+
+/* Filtres sobres */
+.filters-panel {
+    background: var(--light-gray);
+    border-radius: var(--border-radius-sm);
+    padding: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.filter-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.4rem;
+    color: var(--secondary-color);
+    font-weight: 600;
+}
+
+.filter-select {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.6rem;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.filter-select:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+}
+
+.search-box {
+    position: relative;
+}
+
+.search-icon {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--secondary-color);
+    font-size: 0.8rem;
+}
+
+.search-input {
+    width: 100%;
+    padding: 0.6rem 0.75rem 0.6rem 2.25rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.search-input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.1);
+}
+
+.btn-filter {
+    background: white;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.6rem 1rem;
+    color: var(--secondary-color);
+    font-weight: 500;
+    transition: all 0.2s ease;
+    font-size: 0.85rem;
+}
+
+.btn-filter:hover {
+    background: #f8f9fa;
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+
+/* Styles pour l'indicateur de tri actif */
+.active-filter-indicator {
+    padding: 0.75rem;
+    background: rgba(52, 152, 219, 0.1);
+    border-radius: var(--border-radius-sm);
+    border-left: 3px solid var(--accent-color);
+}
+
+.filter-badge {
+    display: inline-flex;
+    align-items: center;
+    background: white;
+    padding: 0.4rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--accent-color);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.btn-close-filter {
+    background: none;
+    border: none;
+    color: var(--secondary-color);
+    margin-left: 0.5rem;
+    padding: 0.2rem;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-size: 0.7rem;
+}
+
+.btn-close-filter:hover {
+    background: var(--danger-color);
+    color: white;
+}
+
+/* Table sobre */
+.table-modern-container {
+    border-radius: var(--border-radius-sm);
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.table-modern {
+    width: 100%;
+    background: white;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+}
+
+.table-modern thead {
+    background: #f8f9fa;
+}
+
+.table-modern th {
+    padding: 1rem 0.75rem;
+    font-weight: 600;
+    color: var(--primary-color);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 0.75rem;
+    border-bottom: 1px solid var(--light-gray);
+}
+
+.table-modern td {
+    padding: 1rem 0.75rem;
+    border-bottom: 1px solid var(--light-gray);
+}
+
+/* Styles pour les risques selon leur niveau */
+.risk-row-modern[data-niveau="Critique"] {
+    border-left: 3px solid var(--danger-color);
+    background: linear-gradient(90deg, rgba(231, 76, 60, 0.05) 0%, rgba(255,255,255,1) 100%);
+}
+
+.risk-row-modern[data-niveau="Élevé"] {
+    border-left: 3px solid var(--warning-color);
+    background: linear-gradient(90deg, rgba(243, 156, 18, 0.05) 0%, rgba(255,255,255,1) 100%);
+}
+
+.risk-row-modern[data-niveau="Moyen"] {
+    border-left: 3px solid var(--accent-color);
+}
+
+.risk-row-modern[data-niveau="Faible"] {
+    border-left: 3px solid var(--success-color);
+}
+
+.risk-row-modern:hover {
+    background: #f8f9fa;
+}
+
+.risk-ref {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.risk-title {
+    font-weight: 500;
+    color: var(--primary-color);
+    margin-bottom: 0.2rem;
+}
+
+.risk-desc {
+    color: var(--secondary-color);
+    font-size: 0.8rem;
+    line-height: 1.3;
+}
+
+.category-tag {
+    background: var(--light-gray);
+    color: var(--secondary-color);
+    padding: 0.3rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.eval-date {
+    font-weight: 500;
+    color: var(--primary-color);
+    margin-bottom: 0.2rem;
+    font-size: 0.8rem;
+}
+
+.eval-by {
+    font-size: 0.75rem;
+    color: var(--secondary-color);
+}
+
+.score-badges {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.impact-badge {
+    background: var(--accent-color);
+    color: white;
+    padding: 0.3rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.prob-badge {
+    background: var(--warning-color);
+    color: white;
+    padding: 0.3rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.level-badge {
+    padding: 0.4rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.level-badge.critical { background: var(--danger-color); color: white; }
+.level-badge.high { background: var(--warning-color); color: white; }
+.level-badge.medium { background: var(--accent-color); color: white; }
+.level-badge.low { background: var(--success-color); color: white; }
+.level-badge.bg-secondary { background: var(--secondary-color); color: white; }
+
+.action-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+}
+
+.btn-action {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-size: 0.8rem;
+    background: var(--light-gray);
+}
+
+.btn-action.matrix { color: var(--danger-color); }
+.btn-action.view { color: var(--secondary-color); }
+.btn-action.evaluate { color: var(--accent-color); }
+.btn-action.kri { color: var(--success-color); }
+.btn-action.more { color: var(--secondary-color); }
+
+.btn-action:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.btn-action.matrix:hover { background: var(--danger-color); color: white; }
+.btn-action.view:hover { background: var(--secondary-color); color: white; }
+.btn-action.evaluate:hover { background: var(--accent-color); color: white; }
+.btn-action.kri:hover { background: var(--success-color); color: white; }
+.btn-action.more:hover { background: var(--secondary-color); color: white; }
+
+/* Menu déroulant actions */
+.dropdown-menu {
+    border-radius: 6px;
+    box-shadow: var(--shadow-hover);
+    border: 1px solid var(--border-color);
+    font-size: 0.85rem;
+}
+
+.dropdown-item {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+.dropdown-item:hover {
+    background: var(--light-gray);
+}
+
+/* Modal plein écran */
+.modal-xl {
+    max-width: 95%;
+}
+
+.modal-content {
+    border-radius: var(--border-radius);
+    border: none;
+    box-shadow: var(--shadow-hover);
+}
+
+.modal-header {
+    background: var(--primary-color);
+    color: white;
+    border-radius: var(--border-radius) var(--border-radius) 0 0;
+    border-bottom: none;
+}
+
+.modal-body {
+    padding: 1.5rem;
+    background: #f8f9fa;
+}
+
+.modal-body img {
+    max-height: 70vh;
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--shadow);
+}
+
+/* Styles pour les états vides des matrices */
+.empty-matrix-state {
+    padding: 3rem 2rem;
+    text-align: center;
+    color: #6c757d;
+}
+
+.empty-matrix-state i {
+    opacity: 0.5;
+}
+
+.empty-matrix-state h6 {
+    margin-bottom: 0.5rem;
+}
+
+.empty-matrix-state .btn {
+    margin-top: 1rem;
+}
+
+.matrix-image {
+    max-height: 400px;
+    border-radius: var(--border-radius-sm);
+    box-shadow: var(--shadow);
+    transition: all 0.2s ease;
+}
+
+.clickable-matrix {
+    cursor: pointer;
+}
+
+.clickable-matrix:hover {
+    transform: scale(1.01);
+}
+
+/* Couleurs utilitaires */
+.bg-orange {
+    background-color: var(--warning-color) !important;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .matrix-selector {
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .selector-buttons {
+        flex-direction: column;
+    }
+    
+    .legend-under-matrix {
+        flex-direction: column;
+        gap: 0.75rem;
+        align-items: flex-start;
+    }
+    
+    .legend-items-compact {
+        justify-content: flex-start;
+    }
+    
+    .info-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .action-buttons {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+    
+    .table-modern {
+        font-size: 0.8rem;
+    }
+    
+    .table-modern th,
+    .table-modern td {
+        padding: 0.75rem 0.5rem;
+    }
+    
+    .bordeaux-body {
+        height: auto;
+    }
+}
+
+/* Animation pour les risques à évaluer */
+@keyframes pulse-gentle {
+    0% { opacity: 0.7; }
+    50% { opacity: 1; }
+    100% { opacity: 0.7; }
+}
+
+.badge.bg-secondary {
+    animation: pulse-gentle 2s infinite;
+}
+
+/* Highlight pour les risques triés par criticité */
+.high-priority-risk {
+    animation: pulse-highlight 2s ease-in-out;
+}
+
+@keyframes pulse-highlight {
+    0% { background-color: rgba(231, 76, 60, 0.1); }
+    50% { background-color: rgba(231, 76, 60, 0.2); }
+    100% { background-color: rgba(231, 76, 60, 0.1); }
+}
+</style>
+{% endblock %}

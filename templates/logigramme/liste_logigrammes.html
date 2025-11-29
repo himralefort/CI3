@@ -1,0 +1,795 @@
+{% extends "base.html" %}
+
+{% block title %}Logigrammes des Processus{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-2 fw-bold">Gestion des Logigrammes</h1>
+                    <p class="text-muted mb-0">Créez et gérez vos logigrammes de processus métier</p>
+                </div>
+                <a href="{{ url_for('nouveau_logigramme') }}" class="btn btn-modern btn-modern-primary">
+                    <i class="fas fa-plus me-2"></i>Nouveau Logigramme
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques rapides -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card card-modern bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ activites_actives|length }}</h4>
+                            <p class="mb-0">Logigrammes actifs</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-project-diagram fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card card-modern bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ activites_archivees|length }}</h4>
+                            <p class="mb-0">Archivés</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-archive fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card card-modern bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ total_elements }}</h4>
+                            <p class="mb-0">Éléments total</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-shapes fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card card-modern bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ total_liens }}</h4>
+                            <p class="mb-0">Connexions total</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-link fa-2x opacity-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre d'actions et recherche -->
+    <div class="row mb-4">
+        <div class="col">
+            <div class="card card-modern">
+                <div class="card-body">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-4">
+                            <div class="input-group">
+                                <span class="input-group-text bg-transparent border-end-0">
+                                    <i class="fas fa-search text-muted"></i>
+                                </span>
+                                <input type="text" class="form-control border-start-0" id="searchInput" 
+                                       placeholder="Rechercher un logigramme...">
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="directionFilter">
+                                <option value="">Toutes les directions</option>
+                                {% for direction in directions %}
+                                <option value="{{ direction.id }}">{{ direction.nom }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <select class="form-select" id="triSelect">
+                                <option value="recent">Plus récents</option>
+                                <option value="ancien">Plus anciens</option>
+                                <option value="nom">Par nom (A-Z)</option>
+                                <option value="elements">Plus d'éléments</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="d-flex gap-2">
+                                <a href="{{ url_for('archives_logigrammes') }}" class="btn btn-outline-warning flex-fill">
+                                    <i class="fas fa-archive me-2"></i>Archives
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des logigrammes actifs -->
+    <div class="row" id="logigrammesList">
+        {% for activite in activites_actives %}
+        <div class="col-xl-4 col-lg-6 mb-4 logigramme-item" 
+             data-direction="{{ activite.direction_id }}"
+             data-nom="{{ activite.nom|lower }}"
+             data-description="{{ activite.description|lower }}"
+             data-elements="{{ activite.elements|length }}"
+             data-date="{{ activite.created_at.timestamp() }}">
+            <div class="card card-modern h-100">
+                <div class="card-header bg-transparent border-bottom-0 pb-0">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <h5 class="card-title mb-1 text-truncate" title="{{ activite.nom }}">
+                                {{ activite.nom }}
+                            </h5>
+                            {% if activite.direction or activite.service %}
+                            <div class="mb-2">
+                                {% if activite.direction %}
+                                <span class="badge bg-primary me-1">
+                                    <i class="fas fa-sitemap me-1"></i>{{ activite.direction.nom }}
+                                </span>
+                                {% endif %}
+                                {% if activite.service %}
+                                <span class="badge bg-info">
+                                    <i class="fas fa-building me-1"></i>{{ activite.service.nom }}
+                                </span>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" 
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" href="{{ url_for('editer_logigramme', id=activite.id) }}">
+                                        <i class="fas fa-edit me-2"></i>Éditer
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item modifier-logigramme" href="#" 
+                                       data-id="{{ activite.id }}"
+                                       data-nom="{{ activite.nom }}"
+                                       data-description="{{ activite.description or '' }}"
+                                       data-direction="{{ activite.direction_id or '' }}"
+                                       data-service="{{ activite.service_id or '' }}">
+                                        <i class="fas fa-cog me-2"></i>Modifier
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item" href="#" onclick="dupliquerLogigramme({{ activite.id }})">
+                                        <i class="fas fa-copy me-2"></i>Dupliquer
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item text-warning archiver-logigramme" href="#" 
+                                       data-id="{{ activite.id }}"
+                                       data-nom="{{ activite.nom }}">
+                                        <i class="fas fa-archive me-2"></i>Archiver
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-body pt-0">
+                    {% if activite.description %}
+                    <p class="card-text text-muted small mb-3">{{ activite.description|truncate(120) }}</p>
+                    {% endif %}
+
+                    <div class="row text-center small mb-3">
+                        <div class="col-3">
+                            <div class="text-muted">Éléments</div>
+                            <div class="fw-bold text-primary">{{ activite.elements|length }}</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted">Liens</div>
+                            <div class="fw-bold text-info">{{ activite.liens|length }}</div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted">Modifié</div>
+                            <div class="fw-bold text-muted">
+                                {{ activite.updated_at.strftime('%d/%m/%y') if activite.updated_at else activite.created_at.strftime('%d/%m/%y') }}
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="text-muted">État</div>
+                            <div class="fw-bold text-success">
+                                <i class="fas fa-circle fa-xs me-1"></i>Actif
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-transparent border-top-0 pt-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar me-1"></i>
+                            Créé le {{ activite.created_at.strftime('%d/%m/%Y') }}
+                        </small>
+                        <div class="btn-group">
+                            <a href="{{ url_for('editer_logigramme', id=activite.id) }}" 
+                               class="btn btn-sm btn-primary" title="Éditer le logigramme">
+                                <i class="fas fa-edit me-1"></i>Éditer
+                            </a>
+                            <button type="button" class="btn btn-sm btn-outline-warning archiver-logigramme" 
+                                    data-id="{{ activite.id }}"
+                                    data-nom="{{ activite.nom }}"
+                                    title="Archiver le logigramme">
+                                <i class="fas fa-archive"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card card-modern text-center py-5">
+                <div class="card-body">
+                    <i class="fas fa-project-diagram fa-4x text-muted mb-3"></i>
+                    <h4 class="text-muted">Aucun logigramme actif</h4>
+                    <p class="text-muted mb-4">Créez votre premier logigramme pour commencer à modéliser vos processus</p>
+                    <a href="{{ url_for('nouveau_logigramme') }}" class="btn btn-modern btn-modern-primary btn-lg">
+                        <i class="fas fa-plus me-2"></i>Créer un Logigramme
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Section des archives réduite -->
+    {% if activites_archivees %}
+    <div class="row mt-5">
+        <div class="col">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">
+                    <i class="fas fa-archive me-2 text-warning"></i>
+                    Derniers logigrammes archivés
+                </h5>
+                <a href="{{ url_for('archives_logigrammes') }}" class="btn btn-sm btn-outline-warning">
+                    Voir tous ({{ activites_archivees|length }})
+                </a>
+            </div>
+            
+            <div class="row">
+                {% for activite in activites_archivees[:3] %}
+                <div class="col-xl-4 col-lg-6 mb-3">
+                    <div class="card card-modern h-100 border-warning">
+                        <div class="card-body py-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h6 class="card-title mb-0 text-truncate flex-grow-1 me-2" title="{{ activite.nom }}">
+                                    {{ activite.nom }}
+                                </h6>
+                                <span class="badge bg-warning text-dark small">
+                                    {{ activite.archived_at.strftime('%d/%m') }}
+                                </span>
+                            </div>
+                            <div class="mt-2">
+                                <small class="text-muted">
+                                    {{ activite.elements|length }} éléments • 
+                                    {{ activite.liens|length }} liens
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Modal de modification -->
+<div class="modal fade" id="modalModification" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-edit me-2"></i>
+                    Modifier le logigramme
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formModification">
+                    <input type="hidden" id="logigrammeIdModif">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-3">
+                                <label for="nomLogigramme" class="form-label fw-semibold">Nom du logigramme *</label>
+                                <input type="text" class="form-control" id="nomLogigramme" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="descriptionLogigramme" class="form-label fw-semibold">Description</label>
+                                <textarea class="form-control" id="descriptionLogigramme" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title fw-semibold">Affectation</h6>
+                                    <div class="mb-3">
+                                        <label for="directionLogigramme" class="form-label small">Direction associée</label>
+                                        <select class="form-select" id="directionLogigramme">
+                                            <option value="">Sélectionner une direction</option>
+                                            {% for direction in directions %}
+                                            <option value="{{ direction.id }}">{{ direction.nom }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="serviceLogigramme" class="form-label small">Service associé</label>
+                                        <select class="form-select" id="serviceLogigramme">
+                                            <option value="">Sélectionner un service</option>
+                                            {% for service in services %}
+                                            <option value="{{ service.id }}" data-direction="{{ service.direction_id }}">
+                                                {{ service.nom }}
+                                            </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmerModification">
+                    <i class="fas fa-save me-2"></i>Enregistrer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal d'archivage -->
+<div class="modal fade" id="modalArchivage" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title">
+                    <i class="fas fa-archive me-2"></i>
+                    Archiver le logigramme
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir archiver le logigramme <strong id="nomLogigrammeArchiver"></strong> ?</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-info-circle me-2"></i>
+                    Le logigramme sera déplacé dans les archives et ne sera plus modifiable.
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="creerBackup">
+                    <label class="form-check-label" for="creerBackup">
+                        Créer une sauvegarde avant archivage
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-warning" id="btnConfirmerArchivage">
+                    <i class="fas fa-archive me-2"></i>Archiver
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de duplication -->
+<div class="modal fade" id="modalDuplication" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-copy me-2"></i>
+                    Dupliquer le logigramme
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Entrez le nom pour la copie du logigramme :</p>
+                <input type="text" class="form-control" id="nomCopie" placeholder="Nom de la copie...">
+                <div class="form-text">La copie contiendra tous les éléments et liens de l'original.</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                <button type="button" class="btn btn-info" id="btnConfirmerDuplication">
+                    <i class="fas fa-copy me-2"></i>Dupliquer
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Variables globales
+    let logigrammeActionId = null;
+
+    // Fonction pour modifier un logigramme
+    function modifierLogigramme(id, nom, description, directionId, serviceId) {
+        logigrammeActionId = id;
+        
+        // Remplir le formulaire
+        document.getElementById('logigrammeIdModif').value = id;
+        document.getElementById('nomLogigramme').value = nom;
+        document.getElementById('descriptionLogigramme').value = description || '';
+        document.getElementById('directionLogigramme').value = directionId || '';
+        document.getElementById('serviceLogigramme').value = serviceId || '';
+        
+        // Filtrer les services selon la direction sélectionnée
+        filtrerServices();
+        
+        const modal = new bootstrap.Modal(document.getElementById('modalModification'));
+        modal.show();
+    }
+
+    // Fonction pour filtrer les services selon la direction
+    function filtrerServices() {
+        const directionId = document.getElementById('directionLogigramme').value;
+        const serviceSelect = document.getElementById('serviceLogigramme');
+        const services = serviceSelect.querySelectorAll('option');
+        
+        services.forEach(option => {
+            if (option.value === '') return; // Garder l'option par défaut
+            
+            if (!directionId || option.getAttribute('data-direction') === directionId) {
+                option.style.display = 'block';
+                option.disabled = false;
+            } else {
+                option.style.display = 'none';
+                option.disabled = true;
+            }
+        });
+        
+        // Réinitialiser la sélection si incompatible
+        if (directionId && serviceSelect.value) {
+            const selectedOption = serviceSelect.querySelector(`option[value="${serviceSelect.value}"]`);
+            if (selectedOption && selectedOption.getAttribute('data-direction') !== directionId) {
+                serviceSelect.value = '';
+            }
+        }
+    }
+
+    // Archivage
+    function archiverLogigramme(id, nom) {
+        logigrammeActionId = id;
+        document.getElementById('nomLogigrammeArchiver').textContent = nom;
+        document.getElementById('creerBackup').checked = true;
+        const modal = new bootstrap.Modal(document.getElementById('modalArchivage'));
+        modal.show();
+    }
+
+    // Duplication
+    function dupliquerLogigramme(id) {
+        logigrammeActionId = id;
+        document.getElementById('nomCopie').value = '';
+        const modal = new bootstrap.Modal(document.getElementById('modalDuplication'));
+        modal.show();
+    }
+
+    // Événements
+    document.addEventListener('DOMContentLoaded', function() {
+        // Gestion des clics sur les liens de modification
+        document.addEventListener('click', function(e) {
+            // Modification
+            if (e.target.closest('.modifier-logigramme')) {
+                e.preventDefault();
+                const link = e.target.closest('.modifier-logigramme');
+                const id = link.dataset.id;
+                const nom = link.dataset.nom;
+                const description = link.dataset.description;
+                const directionId = link.dataset.direction;
+                const serviceId = link.dataset.service;
+                
+                modifierLogigramme(id, nom, description, directionId, serviceId);
+            }
+            
+            // Archivage
+            if (e.target.closest('.archiver-logigramme')) {
+                e.preventDefault();
+                const link = e.target.closest('.archiver-logigramme');
+                const id = link.dataset.id;
+                const nom = link.dataset.nom;
+                
+                archiverLogigramme(id, nom);
+            }
+        });
+
+        // Événement pour le filtre des services
+        document.getElementById('directionLogigramme').addEventListener('change', filtrerServices);
+        
+        // Confirmation de modification
+        document.getElementById('btnConfirmerModification').addEventListener('click', async function() {
+            const nom = document.getElementById('nomLogigramme').value.trim();
+            const description = document.getElementById('descriptionLogigramme').value.trim();
+            const directionId = document.getElementById('directionLogigramme').value;
+            const serviceId = document.getElementById('serviceLogigramme').value;
+            
+            if (!nom) {
+                afficherMessage('Le nom est obligatoire', 'warning');
+                return;
+            }
+            
+            try {
+                console.log('Envoi requête modification:', {
+                    logigrammeActionId,
+                    nom,
+                    description,
+                    directionId,
+                    serviceId
+                });
+
+                const response = await fetchWithCSRF(`/api/logigramme/${logigrammeActionId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        nom: nom,
+                        description: description,
+                        direction_id: directionId || null,
+                        service_id: serviceId || null
+                    })
+                });
+                
+                console.log('Status:', response.status);
+                
+                const responseText = await response.text();
+                console.log('Response text:', responseText);
+                
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (e) {
+                    console.error('Erreur parsing JSON:', e);
+                    throw new Error('Réponse invalide du serveur: ' + responseText.substring(0, 100));
+                }
+                
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('modalModification')).hide();
+                    afficherMessage('Logigramme modifié avec succès', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    throw new Error(result.message || result.error || 'Erreur lors de la modification');
+                }
+            } catch (error) {
+                console.error('Erreur complète:', error);
+                afficherMessage('Erreur lors de la modification: ' + error.message, 'error');
+            }
+        });
+        
+        // Confirmation d'archivage
+        document.getElementById('btnConfirmerArchivage').addEventListener('click', async function() {
+            if (!logigrammeActionId) return;
+
+            try {
+                console.log('Envoi requête archivage:', logigrammeActionId);
+
+                const response = await fetchWithCSRF(`/api/logigramme/${logigrammeActionId}/archiver`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                console.log('Status archivage:', response.status);
+                
+                const responseText = await response.text();
+                console.log('Response text archivage:', responseText);
+                
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (e) {
+                    console.error('Erreur parsing JSON archivage:', e);
+                    throw new Error('Réponse invalide du serveur: ' + responseText.substring(0, 100));
+                }
+
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('modalArchivage')).hide();
+                    afficherMessage('Logigramme archivé avec succès', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    throw new Error(result.error || 'Erreur lors de l\'archivage');
+                }
+            } catch (error) {
+                console.error('Erreur archivage:', error);
+                afficherMessage('Erreur lors de l\'archivage: ' + error.message, 'error');
+            }
+        });
+        
+        // Confirmation de duplication
+        document.getElementById('btnConfirmerDuplication').addEventListener('click', async function() {
+            if (!logigrammeActionId) return;
+
+            const nomCopie = document.getElementById('nomCopie').value.trim();
+            if (!nomCopie) {
+                afficherMessage('Veuillez saisir un nom pour la copie', 'warning');
+                return;
+            }
+
+            try {
+                console.log('Envoi requête duplication:', { logigrammeActionId, nomCopie });
+
+                const response = await fetchWithCSRF(`/api/logigramme/${logigrammeActionId}/dupliquer`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ nom: nomCopie })
+                });
+
+                console.log('Status duplication:', response.status);
+                
+                const responseText = await response.text();
+                console.log('Response text duplication:', responseText);
+                
+                let result;
+                try {
+                    result = JSON.parse(responseText);
+                } catch (e) {
+                    console.error('Erreur parsing JSON duplication:', e);
+                    throw new Error('Réponse invalide du serveur: ' + responseText.substring(0, 100));
+                }
+                
+                if (response.ok) {
+                    bootstrap.Modal.getInstance(document.getElementById('modalDuplication')).hide();
+                    afficherMessage('Logigramme dupliqué avec succès', 'success');
+                    // Rediriger vers le nouveau logigramme
+                    setTimeout(() => {
+                        window.location.href = `/editer_logigramme/${result.id}`;
+                    }, 1500);
+                } else {
+                    throw new Error(result.error || 'Erreur lors de la duplication');
+                }
+            } catch (error) {
+                console.error('Erreur duplication:', error);
+                afficherMessage('Erreur lors de la duplication: ' + error.message, 'error');
+            }
+        });
+    });
+
+    // Filtrage et recherche
+    function filtrerEtTrierLogigrammes() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const directionFilter = document.getElementById('directionFilter').value;
+        const triSelect = document.getElementById('triSelect').value;
+        
+        const elements = Array.from(document.querySelectorAll('.logigramme-item'));
+        
+        // Filtrer
+        const elementsFiltres = elements.filter(element => {
+            const nom = element.dataset.nom;
+            const description = element.dataset.description;
+            const direction = element.dataset.direction;
+            
+            let visible = true;
+            
+            // Filtre de recherche
+            if (searchTerm && !nom.includes(searchTerm) && !description.includes(searchTerm)) {
+                visible = false;
+            }
+            
+            // Filtre par direction
+            if (directionFilter && direction !== directionFilter) {
+                visible = false;
+            }
+            
+            return visible;
+        });
+        
+        // Trier
+        elementsFiltres.sort((a, b) => {
+            switch(triSelect) {
+                case 'recent':
+                    return parseFloat(b.dataset.date) - parseFloat(a.dataset.date);
+                case 'ancien':
+                    return parseFloat(a.dataset.date) - parseFloat(b.dataset.date);
+                case 'nom':
+                    return a.dataset.nom.localeCompare(b.dataset.nom);
+                case 'elements':
+                    return parseFloat(b.dataset.elements) - parseFloat(a.dataset.elements);
+                default:
+                    return 0;
+            }
+        });
+        
+        // Afficher
+        const container = document.getElementById('logigrammesList');
+        container.innerHTML = '';
+        elementsFiltres.forEach(element => container.appendChild(element));
+    }
+
+    // Événements de filtrage
+    document.getElementById('searchInput').addEventListener('input', filtrerEtTrierLogigrammes);
+    document.getElementById('directionFilter').addEventListener('change', filtrerEtTrierLogigrammes);
+    document.getElementById('triSelect').addEventListener('change', filtrerEtTrierLogigrammes);
+
+    // Fonction fetch avec CSRF
+    async function fetchWithCSRF(url, options = {}) {
+        const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || 
+                     document.querySelector('input[name="csrf_token"]')?.value;
+        
+        const mergedOptions = {
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': token || ''
+            },
+            credentials: 'same-origin',
+            ...options
+        };
+        
+        return await fetch(url, mergedOptions);
+    }
+
+    // Fonction pour afficher les messages
+    function afficherMessage(message, type) {
+        const alert = document.createElement('div');
+        alert.className = `alert alert-${type === 'error' ? 'danger' : type} alert-dismissible fade show position-fixed`;
+        alert.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        alert.innerHTML = `
+            <div class="d-flex align-items-center">
+                <i class="fas fa-${getIconeType(type)} me-3"></i>
+                <div class="flex-grow-1">${message}</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `;
+        document.body.appendChild(alert);
+        
+        setTimeout(() => {
+            if (alert.parentElement) {
+                alert.remove();
+            }
+        }, 5000);
+    }
+
+    function getIconeType(type) {
+        const icones = {
+            'success': 'check-circle',
+            'error': 'exclamation-triangle',
+            'warning': 'exclamation-triangle',
+            'info': 'info-circle'
+        };
+        return icones[type] || 'info-circle';
+    }
+
+    // Enter pour confirmer la duplication
+    document.getElementById('nomCopie').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            document.getElementById('btnConfirmerDuplication').click();
+        }
+    });
+</script>
+{% endblock %}

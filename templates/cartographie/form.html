@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-plus"></i> Nouvelle Cartographie des Risques
+    </h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">Informations de la Cartographie</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" id="cartographieForm">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="mb-3">
+                        {{ form.nom.label(class="form-label") }}
+                        {{ form.nom(class="form-control", placeholder="Ex: Cartographie des risques - Direction Financière") }}
+                        {% for error in form.nom.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control", rows="4", placeholder="Description de la cartographie...") }}
+                        {% for error in form.description.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Type de cartographie -->
+                    <div class="mb-3">
+                        <label class="form-label">Type de cartographie *</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="type_cartographie" id="type_direction" value="direction" checked>
+                            <label class="form-check-label" for="type_direction">
+                                Cartographie par Direction
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="type_cartographie" id="type_service" value="service">
+                            <label class="form-check-label" for="type_service">
+                                Cartographie par Service
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Sélection Direction (toujours visible) -->
+                    <div class="mb-3" id="directionField">
+                        {{ form.direction_id.label(class="form-label") }}
+                        {{ form.direction_id(class="form-select") }}
+                        {% for error in form.direction_id.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <!-- Sélection Service (caché par défaut) -->
+                    <div class="mb-3" id="serviceField" style="display: none;">
+                        {{ form.service_id.label(class="form-label") }}
+                        {{ form.service_id(class="form-select") }}
+                        {% for error in form.service_id.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('liste_cartographies') }}" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-arrow-left"></i> Retour
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Créer la Cartographie
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Guide de création</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Types de cartographie :</strong></p>
+                <ul class="small">
+                    <li><strong>Par Direction :</strong> Couvre l'ensemble des risques d'une direction</li>
+                    <li><strong>Par Service :</strong> Se concentre sur les risques spécifiques d'un service</li>
+                </ul>
+                
+                <p><strong>Exemples :</strong></p>
+                <ul class="small">
+                    <li><strong>Direction :</strong> "Cartographie Direction Financière"</li>
+                    <li><strong>Service :</strong> "Cartographie Service Comptabilité"</li>
+                </ul>
+                
+                <div class="alert alert-warning mt-3">
+                    <small>
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Important :</strong> Une cartographie ne peut être associée qu'à une direction OU à un service, pas aux deux.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const typeDirection = document.getElementById('type_direction');
+    const typeService = document.getElementById('type_service');
+    const directionField = document.getElementById('directionField');
+    const serviceField = document.getElementById('serviceField');
+    const directionSelect = document.getElementById('direction_id');
+    const serviceSelect = document.getElementById('service_id');
+    
+    // Gestion du changement de type
+    function updateFormFields() {
+        if (typeDirection.checked) {
+            directionField.style.display = 'block';
+            serviceField.style.display = 'none';
+            // Réinitialiser la sélection du service
+            serviceSelect.value = '';
+        } else {
+            directionField.style.display = 'block';
+            serviceField.style.display = 'block';
+        }
+    }
+    
+    typeDirection.addEventListener('change', updateFormFields);
+    typeService.addEventListener('change', updateFormFields);
+    
+    // Chargement dynamique des services
+    if (directionSelect && serviceSelect) {
+        directionSelect.addEventListener('change', function() {
+            const directionId = this.value;
+            chargerServices(directionId);
+        });
+        
+        // Initialiser l'état du formulaire
+        updateFormFields();
+    }
+    
+    function chargerServices(directionId) {
+        serviceSelect.innerHTML = '<option value="">Sélectionnez un service</option>';
+        
+        if (directionId) {
+            fetch(`/api/services/${directionId}`)
+                .then(response => response.json())
+                .then(services => {
+                    services.forEach(service => {
+                        const option = document.createElement('option');
+                        option.value = service.id;
+                        option.textContent = service.nom;
+                        serviceSelect.appendChild(option);
+                    });
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                });
+        }
+    }
+    
+    // Validation du formulaire
+    document.getElementById('cartographieForm').addEventListener('submit', function(e) {
+        const typeCartographie = document.querySelector('input[name="type_cartographie"]:checked').value;
+        const directionId = directionSelect.value;
+        const serviceId = serviceSelect.value;
+        
+        if (typeCartographie === 'service' && !serviceId) {
+            e.preventDefault();
+            alert('Veuillez sélectionner un service pour une cartographie par service.');
+            return false;
+        }
+        
+        if (!directionId) {
+            e.preventDefault();
+            alert('Veuillez sélectionner une direction.');
+            return false;
+        }
+    });
+});
+</script>
+{% endblock %}

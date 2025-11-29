@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-file-alt me-2"></i>
+            Rapport d'Audit - {{ audit.reference }}
+        </h2>
+        <div>
+            <a href="{{ url_for('detail_audit', id=audit.id) }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left me-1"></i> Retour à l'audit
+            </a>
+            <a href="{{ url_for('export_rapport_audit_pdf', audit_id=audit.id) }}" class="btn btn-danger">
+                <i class="fas fa-file-pdf me-1"></i> Exporter PDF
+            </a>
+        </div>
+    </div>
+
+    <!-- En-tête du rapport -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h4 class="card-title mb-0">Rapport d'Audit Complet</h4>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>Référence :</strong></td>
+                            <td>{{ audit.reference }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Titre :</strong></td>
+                            <td>{{ audit.titre }}</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Type d'audit :</strong></td>
+                            <td>
+                                <span class="badge bg-primary">{{ audit.type_audit }}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Statut :</strong></td>
+                            <td>
+                                <span class="badge bg-{{ 'success' if audit.statut == 'termine' else 'warning' if audit.statut == 'en_cours' else 'info' if audit.statut == 'planifie' else 'secondary' }}">
+                                    {{ audit.statut|upper }}
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-borderless">
+                        <tr>
+                            <td><strong>Date début prévue :</strong></td>
+                            <td>
+                                {% if audit.date_debut_prevue %}
+                                    {{ audit.date_debut_prevue.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    <span class="text-muted">Non définie</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Date fin prévue :</strong></td>
+                            <td>
+                                {% if audit.date_fin_prevue %}
+                                    {{ audit.date_fin_prevue.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    <span class="text-muted">Non définie</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Responsable :</strong></td>
+                            <td>
+                                {% if audit.responsable %}
+                                    <span class="badge bg-secondary">{{ audit.responsable.username }}</span>
+                                {% else %}
+                                    <span class="text-muted">Non assigné</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <td><strong>Date de génération :</strong></td>
+                            <td>{{ now().strftime('%d/%m/%Y à %H:%M') }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            {% if audit.description %}
+            <div class="mt-3">
+                <strong>Description :</strong>
+                <p class="mt-2 p-3 bg-light rounded">{{ audit.description }}</p>
+            </div>
+            {% endif %}
+
+            {% if audit.objectifs %}
+            <div class="mt-3">
+                <strong>Objectifs :</strong>
+                <p class="mt-2 p-3 bg-light rounded">{{ audit.objectifs }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Statistiques du rapport -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ rapport.statistiques.total_constatations }}</h3>
+                    <small>Constatations</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ rapport.recommandations|length }}</h3>
+                    <small>Recommandations</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ rapport.plans_action|length }}</h3>
+                    <small>Plans d'Action</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h3 class="mb-0">{{ rapport.statistiques.plans_action_actifs }}</h3>
+                    <small>Plans Actifs</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Constatations -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                Constatations de l'Audit
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if rapport.constatations %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Référence</th>
+                                <th>Description</th>
+                                <th>Type</th>
+                                <th>Gravité</th>
+                                <th>Processus</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for constatation in rapport.constatations %}
+                            <tr>
+                                <td>
+                                    <strong>{{ constatation.reference }}</strong>
+                                </td>
+                                <td>{{ constatation.description }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if constatation.type == 'non_conformite' else 'warning' if constatation.type == 'observation' else 'info' }}">
+                                        {{ constatation.type }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if constatation.gravite == 'critique' else 'warning' if constatation.gravite == 'majeure' else 'info' if constatation.gravite == 'moyenne' else 'secondary' }}">
+                                        {{ constatation.gravite }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if constatation.processus_concerne %}
+                                        <span class="badge bg-secondary">{{ constatation.processus_concerne }}</span>
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Répartition par type -->
+                <div class="mt-4">
+                    <h6>Répartition par type :</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for type, count in rapport.statistiques.constatations_par_type.items() %}
+                        <span class="badge bg-{{ 'danger' if type == 'non_conformite' else 'warning' if type == 'observation' else 'info' }}">
+                            {{ type }}: {{ count }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-exclamation-triangle fa-3x text-muted mb-3"></i>
+                    <h5>Aucune constatation</h5>
+                    <p class="text-muted">Cet audit ne contient aucune constatation.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section Recommandations -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-lightbulb me-2"></i>
+                Recommandations
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if rapport.recommandations %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Type</th>
+                                <th>Statut</th>
+                                <th>Échéance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for recommandation in rapport.recommandations %}
+                            <tr>
+                                <td>{{ recommandation.description }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'warning' if recommandation.type == 'corrective' else 'info' if recommandation.type == 'preventive' else 'success' }}">
+                                        {{ recommandation.type }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ 'success' if recommandation.statut == 'termine' else 'warning' if recommandation.statut == 'en_cours' else 'danger' if recommandation.statut == 'retarde' else 'secondary' }}">
+                                        {{ recommandation.statut }}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if recommandation.date_echeance %}
+                                        {{ recommandation.date_echeance }}
+                                    {% else %}
+                                        <span class="text-muted">-</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Répartition par statut -->
+                <div class="mt-4">
+                    <h6>Répartition par statut :</h6>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for statut, count in rapport.statistiques.recommandations_par_statut.items() %}
+                        <span class="badge bg-{{ 'success' if statut == 'termine' else 'warning' if statut == 'en_cours' else 'danger' if statut == 'retarde' else 'secondary' }}">
+                            {{ statut }}: {{ count }}
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-lightbulb fa-3x text-muted mb-3"></i>
+                    <h5>Aucune recommandation</h5>
+                    <p class="text-muted">Cet audit ne contient aucune recommandation.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section Plans d'Action -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-tasks me-2"></i>
+                Plans d'Action
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if rapport.plans_action %}
+                <div class="row">
+                    {% for plan in rapport.plans_action %}
+                    <div class="col-md-6 mb-3">
+                        <div class="card h-100">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h6 class="card-title mb-0">{{ plan.nom }}</h6>
+                                <span class="badge bg-{{ 'success' if plan.statut == 'termine' else 'warning' if plan.statut == 'en_cours' else 'danger' if plan.statut == 'retarde' else 'secondary' }}">
+                                    {{ plan.statut }}
+                                </span>
+                            </div>
+                            <div class="card-body">
+                                {% if plan.description %}
+                                    <p class="card-text">{{ plan.description }}</p>
+                                {% endif %}
+                                
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <small class="text-muted">Début</small><br>
+                                        <strong>{{ plan.dates.debut if plan.dates.debut else '-' }}</strong>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted">Fin prévue</small><br>
+                                        <strong>{{ plan.dates.fin_prevue if plan.dates.fin_prevue else '-' }}</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-tasks fa-3x text-muted mb-3"></i>
+                    <h5>Aucun plan d'action</h5>
+                    <p class="text-muted">Cet audit ne contient aucun plan d'action.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Section Synthèse -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-chart-bar me-2"></i>
+                Synthèse et Conclusions
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>Points Forts</h6>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item text-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            {{ rapport.recommandations|selectattr('statut', 'equalto', 'termine')|list|length }} recommandations terminées
+                        </li>
+                        <li class="list-group-item text-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            {{ rapport.statistiques.plans_action_actifs }} plans d'action actifs
+                        </li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Points d'Amélioration</h6>
+                    <ul class="list-group list-group-flush">
+                        {% if rapport.recommandations|selectattr('statut', 'equalto', 'retarde')|list|length > 0 %}
+                        <li class="list-group-item text-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            {{ rapport.recommandations|selectattr('statut', 'equalto', 'retarde')|list|length }} recommandations en retard
+                        </li>
+                        {% endif %}
+                        {% if rapport.constatations|selectattr('gravite', 'equalto', 'critique')|list|length > 0 %}
+                        <li class="list-group-item text-warning">
+                            <i class="fas fa-exclamation-circle me-2"></i>
+                            {{ rapport.constatations|selectattr('gravite', 'equalto', 'critique')|list|length }} constatations critiques
+                        </li>
+                        {% endif %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="mt-4 p-3 bg-light rounded">
+                <h6>Recommandations Globales :</h6>
+                <ul>
+                    <li>Suivre régulièrement l'avancement des plans d'action</li>
+                    <li>Mettre en place des indicateurs de suivi pour les recommandations en cours</li>
+                    <li>Planifier des audits de suivi pour vérifier l'efficacité des actions correctives</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pied de page du rapport -->
+    <div class="mt-4 text-center text-muted">
+        <p>
+            Rapport généré le {{ now().strftime('%d/%m/%Y à %H:%M') }} | 
+            Système de Management Intégré - Contrôle Interne
+        </p>
+    </div>
+</div>
+
+<style>
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.table th {
+    border-top: none;
+    font-weight: 600;
+    color: #495057;
+    background-color: #f8f9fa;
+}
+
+.badge {
+    font-size: 0.75em;
+}
+
+.list-group-item {
+    border: none;
+    padding: 0.5rem 0;
+}
+</style>
+{% endblock %}

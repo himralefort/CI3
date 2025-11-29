@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-file-pdf me-2"></i>Rapports d'Audit</h2>
+</div>
+
+<!-- Statistiques -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-primary">{{ audits|length }}</h3>
+                <p class="text-muted mb-0">Total Audits</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-info">{{ constatations_total }}</h3>
+                <p class="text-muted mb-0">Constatations</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-warning">{{ recommandations_total }}</h3>
+                <p class="text-muted mb-0">Recommandations</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3 class="text-success">{{ plans_action_total }}</h3>
+                <p class="text-muted mb-0">Plans d'Action</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Liste des audits -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Audits Disponibles</h5>
+            </div>
+            <div class="card-body">
+                {% if audits %}
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Référence</th>
+                                <th>Titre</th>
+                                <th>Type</th>
+                                <th>Statut</th>
+                                <th>Rapport</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for audit in audits %}
+                            <tr>
+                                <td><strong>{{ audit.reference }}</strong></td>
+                                <td>{{ audit.titre }}</td>
+                                <td>{{ audit.type_audit }}</td>
+                                <td>
+                                    {% if audit.statut == 'planifie' %}
+                                    <span class="badge bg-secondary">Planifié</span>
+                                    {% elif audit.statut == 'en_cours' %}
+                                    <span class="badge bg-warning">En cours</span>
+                                    {% elif audit.statut == 'termine' %}
+                                    <span class="badge bg-success">Terminé</span>
+                                    {% elif audit.statut == 'annule' %}
+                                    <span class="badge bg-danger">Annulé</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('rapport_audit_complet', audit_id=audit.id) }}" class="btn btn-sm btn-outline-success">
+                                        <i class="fas fa-eye"></i> Voir
+                                    </a>
+                                    <a href="{{ url_for('export_rapport_audit_pdf', audit_id=audit.id) }}" class="btn btn-sm btn-outline-success">
+                                        <i class="fas fa-download"></i> PDF
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-file-pdf fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Aucun audit disponible pour le moment.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Graphiques -->
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Types d'Audit</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartTypesAudit" width="400" height="300"></canvas>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Statuts des Audits</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="chartStatutsAudit" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Graphique des types d'audit
+const ctxTypes = document.getElementById('chartTypesAudit').getContext('2d');
+new Chart(ctxTypes, {
+    type: 'doughnut',
+    data: {
+        labels: {{ types_audit.labels | tojson }},
+        datasets: [{
+            data: {{ types_audit.data | tojson }},
+            backgroundColor: [
+                '#007bff', '#6f42c1', '#e83e8c', '#fd7e14', '#20c997', '#6610f2'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Graphique des statuts
+const ctxStatuts = document.getElementById('chartStatutsAudit').getContext('2d');
+new Chart(ctxStatuts, {
+    type: 'pie',
+    data: {
+        labels: {{ statuts_audit.labels | tojson }},
+        datasets: [{
+            data: {{ statuts_audit.data | tojson }},
+            backgroundColor: [
+                '#6c757d', '#ffc107', '#28a745', '#dc3545'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

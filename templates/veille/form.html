@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-balance-scale"></i> 
+        {% if form.titre.data %}Modifier{% else %}Nouvelle{% endif %} Veille Réglementaire
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        <a href="{{ url_for('veille_reglementaire') }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Retour
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Informations de la veille</h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            {{ form.titre.label(class="form-label") }}
+                            {{ form.titre(class="form-control" + (" is-invalid" if form.titre.errors else "")) }}
+                            {% for error in form.titre.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.reference.label(class="form-label") }}
+                            {{ form.reference(class="form-control" + (" is-invalid" if form.reference.errors else "")) }}
+                            {% for error in form.reference.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.type_reglementation.label(class="form-label") }}
+                            {{ form.type_reglementation(class="form-select" + (" is-invalid" if form.type_reglementation.errors else "")) }}
+                            {% for error in form.type_reglementation.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.organisme_emetteur.label(class="form-label") }}
+                            {{ form.organisme_emetteur(class="form-control" + (" is-invalid" if form.organisme_emetteur.errors else "")) }}
+                            {% for error in form.organisme_emetteur.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.statut.label(class="form-label") }}
+                            {{ form.statut(class="form-select" + (" is-invalid" if form.statut.errors else "")) }}
+                            {% for error in form.statut.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            {{ form.date_publication.label(class="form-label") }}
+                            {{ form.date_publication(class="form-control" + (" is-invalid" if form.date_publication.errors else ""), type="date") }}
+                            {% for error in form.date_publication.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            {{ form.date_application.label(class="form-label") }}
+                            {{ form.date_application(class="form-control" + (" is-invalid" if form.date_application.errors else ""), type="date") }}
+                            {% for error in form.date_application.errors %}
+                                <div class="invalid-feedback">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.impact_estime.label(class="form-label") }}
+                        {{ form.impact_estime(class="form-select" + (" is-invalid" if form.impact_estime.errors else "")) }}
+                        {% for error in form.impact_estime.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label") }}
+                        {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows="4") }}
+                        {% for error in form.description.errors %}
+                            <div class="invalid-feedback">{{ error }}</div>
+                        {% endfor %}
+                        <div class="form-text">Décrivez les principales dispositions de la réglementation.</div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('veille_reglementaire') }}" class="btn btn-secondary me-md-2">Annuler</a>
+                        {{ form.submit(class="btn btn-primary") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Aide contextuelle -->
+        <div class="card shadow">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Conseils</h6>
+            </div>
+            <div class="card-body">
+                <h6>Types de réglementation :</h6>
+                <ul class="small">
+                    <li><strong>Loi</strong> : Textes législatifs</li>
+                    <li><strong>Décret</strong> : Textes réglementaires</li>
+                    <li><strong>Arrêté</strong> : Décisions administratives</li>
+                    <li><strong>Norme</strong> : Standards techniques</li>
+                    <li><strong>Directive</strong> : Orientations européennes</li>
+                </ul>
+                
+                <h6>Impact estimé :</h6>
+                <ul class="small">
+                    <li><span class="badge bg-danger">Élevé</span> : Changements majeurs requis</li>
+                    <li><span class="badge bg-warning">Moyen</span> : Adaptations significatives</li>
+                    <li><span class="badge bg-success">Faible</span> : Changements mineurs</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Dernières veilles -->
+        <div class="card shadow mt-3">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-history"></i> Dernières ajouts</h6>
+            </div>
+            <div class="card-body">
+                {% if recent_veilles %}
+                    {% for veille in recent_veilles %}
+                    <div class="border-bottom pb-2 mb-2">
+                        <strong class="small">{{ veille.titre }}</strong><br>
+                        <span class="badge bg-{% if veille.statut == 'en_vigueur' %}success{% else %}warning{% endif %} small">
+                            {{ veille.statut }}
+                        </span>
+                        <span class="text-muted small d-block">{{ veille.created_at.strftime('%d/%m/%Y') }}</span>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted small">Aucune veille récente</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

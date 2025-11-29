@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6 mx-auto">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-archive me-2"></i>Archiver le risque
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Vous êtes sur le point d'archiver le risque <strong>{{ risque.reference }}</strong>.
+                        Les risques archivés ne seront plus visibles dans les vues principales mais pourront être restaurés ultérieurement.
+                    </div>
+                    
+                    <div class="risk-info mb-4">
+                        <h6>Informations du risque :</h6>
+                        <p><strong>Référence :</strong> {{ risque.reference }}</p>
+                        <p><strong>Intitulé :</strong> {{ risque.intitule }}</p>
+                        <p><strong>Catégorie :</strong> {{ risque.categorie }}</p>
+                        {% if risque.evaluations %}
+                            {% set derniere_eval = risque.evaluations|sort(attribute='created_at', reverse=true)|first %}
+                            <p><strong>Dernière évaluation :</strong> {{ derniere_eval.niveau_risque }} (Score: {{ derniere_eval.score_risque }})</p>
+                        {% else %}
+                            <p><strong>Statut :</strong> Non évalué</p>
+                        {% endif %}
+                    </div>
+                    
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            {{ form.reason.label(class="form-label") }}
+                            {{ form.reason(class="form-control", rows=4, placeholder="Expliquez pourquoi vous archivez ce risque...") }}
+                            {% for error in form.reason.errors %}
+                                <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        
+                        <div class="d-flex gap-2">
+                            {{ form.submit(class="btn btn-warning") }}
+                            <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-secondary">Annuler</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

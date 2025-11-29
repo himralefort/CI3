@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+    <h1 class="h2">
+        <i class="fas fa-edit"></i> 
+        {% if action == 'modifier' %}
+            Modifier le Risque : {{ risque.reference }}
+        {% else %}
+            Nouveau Risque
+        {% endif %}
+    </h1>
+    <div class="btn-toolbar mb-2 mb-md-0">
+        {% if action == 'modifier' %}
+            <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-secondary me-2">
+                <i class="fas fa-arrow-left"></i> Retour au risque
+            </a>
+            <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" class="btn btn-outline-info">
+                <i class="fas fa-map"></i> Voir la cartographie
+            </a>
+        {% else %}
+            <a href="{{ url_for('detail_cartographie', id=cartographie.id) }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Retour à la cartographie
+            </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+                <h6 class="mb-0">
+                    <i class="fas fa-info-circle"></i> 
+                    {% if action == 'modifier' %}
+                        Informations du Risque
+                    {% else %}
+                        Création d'un Nouveau Risque
+                    {% endif %}
+                </h6>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.intitule.label(class="form-label fw-bold") }}
+                            {{ form.intitule(class="form-control" + (" is-invalid" if form.intitule.errors else "")) }}
+                            {% if form.intitule.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.intitule.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Titre court et descriptif du risque</div>
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.categorie.label(class="form-label fw-bold") }}
+                            {{ form.categorie(class="form-select" + (" is-invalid" if form.categorie.errors else "")) }}
+                            {% if form.categorie.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.categorie.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            {{ form.type_risque.label(class="form-label fw-bold") }}
+                            {{ form.type_risque(class="form-control" + (" is-invalid" if form.type_risque.errors else "")) }}
+                            {% if form.type_risque.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.type_risque.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            {{ form.processus_concerne.label(class="form-label fw-bold") }}
+                            {{ form.processus_concerne(class="form-control" + (" is-invalid" if form.processus_concerne.errors else "")) }}
+                            {% if form.processus_concerne.errors %}
+                                <div class="invalid-feedback">
+                                    {% for error in form.processus_concerne.errors %}
+                                        {{ error }}
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                            <div class="form-text">Processus métier concerné par ce risque</div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.description.label(class="form-label fw-bold") }}
+                        {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=4) }}
+                        {% if form.description.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.description.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Description détaillée du risque</div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.cause_racine.label(class="form-label fw-bold") }}
+                        {{ form.cause_racine(class="form-control" + (" is-invalid" if form.cause_racine.errors else ""), rows=3) }}
+                        {% if form.cause_racine.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.cause_racine.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Cause fondamentale à l'origine du risque</div>
+                    </div>
+
+                    <div class="mb-3">
+                        {{ form.consequences.label(class="form-label fw-bold") }}
+                        {{ form.consequences(class="form-control" + (" is-invalid" if form.consequences.errors else ""), rows=3) }}
+                        {% if form.consequences.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.consequences.errors %}
+                                    {{ error }}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="form-text">Impacts potentiels sur l'organisation</div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        {% if action == 'modifier' %}
+                            <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-times"></i> Annuler
+                            </a>
+                        {% else %}
+                            <a href="{{ url_for('detail_cartographie', id=cartographie.id) }}" class="btn btn-secondary me-md-2">
+                                <i class="fas fa-times"></i> Annuler
+                            </a>
+                        {% endif %}
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> 
+                            {% if action == 'modifier' %}
+                                Modifier le Risque
+                            {% else %}
+                                Créer le Risque
+                            {% endif %}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Informations contextuelles -->
+        <div class="card shadow mb-4">
+            <div class="card-header bg-info text-white">
+                <h6 class="mb-0"><i class="fas fa-info-circle"></i> Informations</h6>
+            </div>
+            <div class="card-body">
+                {% if action == 'modifier' %}
+                    <h6>Risque existant</h6>
+                    <p class="small text-muted">
+                        Vous modifiez le risque <strong>{{ risque.reference }}</strong>.
+                        Toutes les modifications seront tracées dans l'historique.
+                    </p>
+                    
+                    <div class="mt-3">
+                        <strong>Cartographie :</strong>
+                        <br>
+                        <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" class="text-decoration-none">
+                            {{ risque.cartographie.nom }}
+                        </a>
+                    </div>
+                    
+                    {% if risque.evaluations %}
+                    <div class="mt-2">
+                        <strong>Évaluations :</strong>
+                        <br>
+                        <span class="badge bg-primary">{{ risque.evaluations|length }}</span> évaluation(s)
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-2">
+                        <strong>Créé le :</strong>
+                        <br>
+                        <small class="text-muted">{{ risque.created_at.strftime('%d/%m/%Y à %H:%M') }}</small>
+                    </div>
+                    
+                {% else %}
+                    <h6>Nouveau risque</h6>
+                    <p class="small text-muted">
+                        Vous créez un nouveau risque dans la cartographie 
+                        <strong>{{ cartographie.nom }}</strong>.
+                    </p>
+                    
+                    <div class="alert alert-info mt-3">
+                        <small>
+                            <i class="fas fa-lightbulb"></i> 
+                            <strong>Conseil :</strong> Une fois créé, vous pourrez évaluer 
+                            ce risque et lui associer des indicateurs KRI.
+                        </small>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Aide à la saisie -->
+        <div class="card shadow">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-question-circle"></i> Aide</h6>
+            </div>
+            <div class="card-body">
+                <div class="small">
+                    <p><strong>Intitulé :</strong> Doit être clair et concis.</p>
+                    <p><strong>Catégorie :</strong> Classez le risque par domaine.</p>
+                    <p><strong>Description :</strong> Décrivez le contexte et le périmètre.</p>
+                    <p><strong>Cause racine :</strong> Identifiez l'origine fondamentale.</p>
+                    <p><strong>Conséquences :</strong> Listez les impacts potentiels.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

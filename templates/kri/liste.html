@@ -1,0 +1,799 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- En-tête -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-2">Indicateurs de Risque Clés (KRI)</h1>
+                    <p class="text-muted">Surveillance en temps réel de vos risques critiques</p>
+                </div>
+                <div>
+                    <a href="{{ url_for('kris_archives') }}" class="btn btn-outline-secondary me-2">
+                        <i class="fas fa-archive"></i> Voir les archives
+                    </a>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nouveauKriModal">
+                        <i class="fas fa-plus"></i> Nouveau KRI
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-primary text-white rounded p-3 me-3">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0">{{ kris|length }}</h4>
+                            <small class="text-muted">KRI Actifs</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-warning text-white rounded p-3 me-3">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0">
+                                {% set kri_alertes = [] %}
+                                {% for kri in kris %}
+                                    {% if kri.mesures and kri.mesures|length > 0 and kri.seuil_alerte %}
+                                        {% set derniere_mesure = kri.mesures|last %}
+                                        {% if derniere_mesure.valeur >= kri.seuil_alerte %}
+                                            {% set _ = kri_alertes.append(kri) %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ kri_alertes|length }}
+                            </h4>
+                            <small class="text-muted">En Alerte</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-danger text-white rounded p-3 me-3">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0">
+                                {% set kri_critiques = [] %}
+                                {% for kri in kris %}
+                                    {% if kri.mesures and kri.mesures|length > 0 and kri.seuil_critique %}
+                                        {% set derniere_mesure = kri.mesures|last %}
+                                        {% if derniere_mesure.valeur >= kri.seuil_critique %}
+                                            {% set _ = kri_critiques.append(kri) %}
+                                        {% endif %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ kri_critiques|length }}
+                            </h4>
+                            <small class="text-muted">Critiques</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="bg-success text-white rounded p-3 me-3">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div>
+                            <h4 class="mb-0">
+                                {% set kri_stables = [] %}
+                                {% for kri in kris %}
+                                    {% if kri.tendance == 'stable' %}
+                                        {% set _ = kri_stables.append(kri) %}
+                                    {% endif %}
+                                {% endfor %}
+                                {{ kri_stables|length }}
+                            </h4>
+                            <small class="text-muted">Stables</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-filter me-2"></i>Filtres
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <input type="text" id="searchKri" class="form-control" placeholder="Rechercher un KRI...">
+                        </div>
+                        <div class="col-md-6">
+                            <div class="btn-group w-100">
+                                <button class="btn btn-outline-primary active" data-filter="all">Tous</button>
+                                <button class="btn btn-outline-primary" data-filter="alert">En Alerte</button>
+                                <button class="btn btn-outline-primary" data-filter="critical">Critiques</button>
+                                <button class="btn btn-outline-primary" data-filter="stable">Stables</button>
+                                <button class="btn btn-outline-primary" data-filter="hausse">En Hausse</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des KRI -->
+    <div class="row" id="kriGrid">
+        {% for kri in kris %}
+        <div class="col-xl-4 col-lg-6 mb-4" data-kri data-tendance="{{ kri.tendance }}" 
+             data-valeur="{{ kri.mesures[-1].valeur if kri.mesures and kri.mesures|length > 0 else 0 }}"
+             data-seuil-alerte="{{ kri.seuil_alerte or 0 }}" 
+             data-seuil-critique="{{ kri.seuil_critique or 0 }}">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="badge 
+                        {% if kri.mesures and kri.mesures|length > 0 and kri.seuil_critique and kri.mesures[-1].valeur >= kri.seuil_critique %}
+                            bg-danger
+                        {% elif kri.mesures and kri.mesures|length > 0 and kri.seuil_alerte and kri.mesures[-1].valeur >= kri.seuil_alerte %}
+                            bg-warning
+                        {% else %}
+                            bg-success
+                        {% endif %}">
+                        {{ kri.tendance|title }}
+                    </span>
+                    <div class="dropdown">
+                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item modifier-kri" href="#" data-kri-id="{{ kri.id }}">
+                                    <i class="fas fa-edit me-2"></i>Modifier
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#graphModal{{ kri.id }}">
+                                    <i class="fas fa-chart-line me-2"></i>Voir graphique
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#mesureModal{{ kri.id }}">
+                                    <i class="fas fa-plus me-2"></i>Ajouter mesure
+                                </a>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            
+                            <!-- Options pour KRI actif uniquement -->
+                            {% if kri.est_actif %}
+                            <li>
+                                <a class="dropdown-item archiver-kri" href="#" data-kri-id="{{ kri.id }}">
+                                    <i class="fas fa-archive me-2"></i>Archiver
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item dupliquer-kri" href="#" data-kri-id="{{ kri.id }}">
+                                    <i class="fas fa-copy me-2"></i>Dupliquer
+                                </a>
+                            </li>
+                            {% else %}
+                            <!-- Options pour KRI archivé -->
+                            <li>
+                                <a class="dropdown-item restaurer-kri" href="#" data-kri-id="{{ kri.id }}">
+                                    <i class="fas fa-undo me-2"></i>Restaurer
+                                </a>
+                            </li>
+                            {% if current_user.role == 'admin' %}
+                            <li>
+                                <a class="dropdown-item text-danger supprimer-kri" href="#" data-kri-id="{{ kri.id }}">
+                                    <i class="fas fa-trash me-2"></i>Supprimer définitivement
+                                </a>
+                            </li>
+                            {% endif %}
+                            {% endif %}
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="card-body">
+                    <h5 class="card-title">{{ kri.nom }}</h5>
+                    <p class="card-text text-muted">{{ kri.description or 'Aucune description disponible' }}</p>
+                    
+                    <!-- Indicateur principal -->
+                    <div class="mb-3 p-3 bg-light rounded">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <small class="text-muted">Valeur actuelle</small>
+                            <span class="badge 
+                                {% if kri.mesures and kri.mesures|length > 0 and kri.seuil_critique and kri.mesures[-1].valeur >= kri.seuil_critique %}
+                                    bg-danger
+                                {% elif kri.mesures and kri.mesures|length > 0 and kri.seuil_alerte and kri.mesures[-1].valeur >= kri.seuil_alerte %}
+                                    bg-warning
+                                {% else %}
+                                    bg-success
+                                {% endif %}">
+                                {% if kri.mesures and kri.mesures|length > 0 and kri.seuil_critique and kri.mesures[-1].valeur >= kri.seuil_critique %}
+                                    CRITIQUE
+                                {% elif kri.mesures and kri.mesures|length > 0 and kri.seuil_alerte and kri.mesures[-1].valeur >= kri.seuil_alerte %}
+                                    ALERTE
+                                {% else %}
+                                    NORMAL
+                                {% endif %}
+                            </span>
+                        </div>
+                        <h3 class="mb-0">
+                            {{ kri.mesures[-1].valeur if kri.mesures and kri.mesures|length > 0 else 'N/A' }}
+                            <small class="text-muted fs-6">{{ kri.unite_mesure }}</small>
+                        </h3>
+                    </div>
+
+                    <!-- Seuils -->
+                    {% if kri.seuil_alerte or kri.seuil_critique %}
+                    <div class="mb-3">
+                        {% if kri.seuil_alerte %}
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <small class="text-muted">Seuil alerte:</small>
+                            <strong>{{ kri.seuil_alerte }} {{ kri.unite_mesure }}</strong>
+                        </div>
+                        {% endif %}
+                        {% if kri.seuil_critique %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <small class="text-muted">Seuil critique:</small>
+                            <strong class="text-danger">{{ kri.seuil_critique }} {{ kri.unite_mesure }}</strong>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Métadonnées -->
+                    <div class="border-top pt-3">
+                        <div class="row small text-muted">
+                            <div class="col-12 mb-1">
+                                <i class="fas fa-sync-alt me-2"></i>{{ kri.frequence_mesure|title }}
+                            </div>
+                            <div class="col-12 mb-1">
+                                <i class="fas fa-user me-2"></i>{{ kri.responsable_mesure.username if kri.responsable_mesure else 'Non assigné' }}
+                            </div>
+                            {% if kri.risque %}
+                            <div class="col-12">
+                                <i class="fas fa-exclamation-triangle me-2"></i>{{ kri.risque.reference }}
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-transparent">
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <button class="btn btn-outline-primary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#graphModal{{ kri.id }}">
+                                <i class="fas fa-chart-line me-1"></i>Analyse
+                            </button>
+                        </div>
+                        <div class="col-6">
+                            <button class="btn btn-outline-secondary btn-sm w-100" data-bs-toggle="modal" data-bs-target="#mesureModal{{ kri.id }}">
+                                <i class="fas fa-plus me-1"></i>Mesure
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Graphique -->
+        <div class="modal fade" id="graphModal{{ kri.id }}" tabindex="-1" aria-labelledby="graphModalLabel{{ kri.id }}" aria-hidden="true">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="graphModalLabel{{ kri.id }}">Analyse - {{ kri.nom }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        {% if kri.mesures and kri.mesures|length > 1 %}
+                        <div class="mb-4" style="height: 300px;">
+                            <canvas id="kriChart{{ kri.id }}"></canvas>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">Pas assez de données pour afficher le graphique</p>
+                            <p class="text-muted small">Ajoutez au moins 2 mesures pour voir l'évolution</p>
+                        </div>
+                        {% endif %}
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <small class="text-muted d-block">Dernière valeur</small>
+                                <strong>{{ kri.mesures[-1].valeur if kri.mesures and kri.mesures|length > 0 else 'N/A' }} {{ kri.unite_mesure }}</strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Tendance</small>
+                                <strong class="text-{{ 'success' if kri.tendance == 'baisse' else 'danger' if kri.tendance == 'hausse' else 'primary' }}">
+                                    {{ kri.tendance|title }}
+                                </strong>
+                            </div>
+                            <div class="col-4">
+                                <small class="text-muted d-block">Période</small>
+                                <strong>{{ kri.mesures|length if kri.mesures else 0 }} mesures</strong>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Mesure -->
+        <div class="modal fade" id="mesureModal{{ kri.id }}" tabindex="-1" aria-labelledby="mesureModalLabel{{ kri.id }}" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="mesureModalLabel{{ kri.id }}">Nouvelle Mesure - {{ kri.nom }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <form action="{{ url_for('ajouter_mesure_kri', kri_id=kri.id) }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-3">
+                                <label class="form-label">Valeur</label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" class="form-control" name="valeur" required>
+                                    <span class="input-group-text">{{ kri.unite_mesure }}</span>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Commentaire</label>
+                                <textarea class="form-control" name="commentaire" rows="3"></textarea>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save me-1"></i>Enregistrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- État vide -->
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-chart-network fa-3x text-muted mb-3"></i>
+                <h3 class="text-muted">Commencez la surveillance de vos risques</h3>
+                <p class="text-muted mb-4">Les KRI vous permettent de suivre l'évolution des risques critiques</p>
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nouveauKriModal">
+                    <i class="fas fa-plus me-1"></i>Créer votre premier KRI
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal Nouveau KRI -->
+<div class="modal fade" id="nouveauKriModal" tabindex="-1" aria-labelledby="nouveauKriModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="nouveauKriModalLabel">Nouvel Indicateur de Risque (KRI)</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form method="POST" action="{{ url_for('liste_kri') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2">
+                            <i class="fas fa-link me-2"></i>Association au Risque
+                        </h6>
+                        <div class="mb-3">
+                            <label class="form-label">Risque associé *</label>
+                            <select class="form-select" name="risque_id" required>
+                                <option value="">Sélectionnez un risque</option>
+                                {% for risque in risques_sans_kri %}
+                                <option value="{{ risque.id }}">{{ risque.reference }} - {{ risque.intitule }}</option>
+                                {% endfor %}
+                            </select>
+                            {% if not risques_sans_kri %}
+                            <div class="alert alert-warning mt-2">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Tous les risques ont déjà un KRI associé.
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2">
+                            <i class="fas fa-info-circle me-2"></i>Configuration du KRI
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">Nom du KRI *</label>
+                                <input type="text" class="form-control" name="nom" required>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Unité de mesure</label>
+                                <input type="text" class="form-control" name="unite_mesure">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2">
+                            <i class="fas fa-cog me-2"></i>Paramètres de Surveillance
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Fréquence de mesure *</label>
+                                <select class="form-select" name="frequence_mesure" required>
+                                    <option value="">Sélectionnez...</option>
+                                    <option value="quotidien">Quotidien</option>
+                                    <option value="hebdomadaire">Hebdomadaire</option>
+                                    <option value="mensuel" selected>Mensuel</option>
+                                    <option value="trimestriel">Trimestriel</option>
+                                    <option value="annuel">Annuel</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Responsable de mesure</label>
+                                <select class="form-select" name="responsable_mesure_id">
+                                    <option value="">Sélectionnez un responsable</option>
+                                    {% for user in users %}
+                                    <option value="{{ user.id }}">{{ user.username }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <h6 class="border-bottom pb-2">
+                            <i class="fas fa-bell me-2"></i>Seuils d'Alerte
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Seuil d'alerte</label>
+                                <input type="number" step="0.01" class="form-control" name="seuil_alerte">
+                                <small class="text-muted">Déclenche une surveillance renforcée</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Seuil critique</label>
+                                <input type="number" step="0.01" class="form-control" name="seuil_critique">
+                                <small class="text-muted">Nécessite une action immédiate</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-primary" {% if not risques_sans_kri %}disabled{% endif %}>
+                            <i class="fas fa-plus-circle me-1"></i>Créer le KRI
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Confirmation Suppression -->
+<div class="modal fade" id="confirmationSuppressionModal" tabindex="-1" aria-labelledby="confirmationSuppressionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmationSuppressionModalLabel">Confirmation de suppression</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir supprimer définitivement ce KRI ?</p>
+                <p class="text-danger"><strong>Cette action est irréversible !</strong></p>
+                <form id="formSuppressionKri" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash me-1"></i>Supprimer
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Filtrage des KRI
+    const filterButtons = document.querySelectorAll('[data-filter]');
+    const searchInput = document.getElementById('searchKri');
+    const kriCards = document.querySelectorAll('[data-kri]');
+    
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const filter = this.getAttribute('data-filter');
+            
+            filterButtons.forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            
+            filterKris(filter, searchInput.value);
+        });
+    });
+    
+    searchInput.addEventListener('input', function() {
+        const activeFilter = document.querySelector('[data-filter].active').getAttribute('data-filter');
+        filterKris(activeFilter, this.value);
+    });
+    
+    function filterKris(filter, searchTerm) {
+        kriCards.forEach(card => {
+            const tendance = card.getAttribute('data-tendance');
+            const valeur = parseFloat(card.getAttribute('data-valeur')) || 0;
+            const seuilAlerte = parseFloat(card.getAttribute('data-seuil-alerte')) || 0;
+            const seuilCritique = parseFloat(card.getAttribute('data-seuil-critique')) || 0;
+            const title = card.querySelector('.card-title').textContent.toLowerCase();
+            const description = card.querySelector('.card-text').textContent.toLowerCase();
+            
+            let show = true;
+            
+            // Filtre par type
+            if (filter === 'alert') {
+                show = seuilAlerte > 0 && valeur >= seuilAlerte && (seuilCritique === 0 || valeur < seuilCritique);
+            } else if (filter === 'critical') {
+                show = seuilCritique > 0 && valeur >= seuilCritique;
+            } else if (filter === 'stable') {
+                show = tendance === 'stable';
+            } else if (filter === 'hausse') {
+                show = tendance === 'hausse';
+            }
+            
+            // Filtre par recherche
+            if (show && searchTerm) {
+                const term = searchTerm.toLowerCase();
+                show = title.includes(term) || description.includes(term);
+            }
+            
+            card.style.display = show ? 'block' : 'none';
+        });
+    }
+
+    // Gestion des actions KRI - CORRIGÉ
+    document.querySelectorAll('.modifier-kri').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const kriId = this.getAttribute('data-kri-id');
+            console.log('Modification KRI:', kriId);
+            // Redirection vers la page de modification
+            window.location.href = `/kri/${kriId}/modifier`;
+        });
+    });
+
+    document.querySelectorAll('.archiver-kri').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const kriId = this.getAttribute('data-kri-id');
+            console.log('Archivage KRI:', kriId);
+            
+            if (confirm('Êtes-vous sûr de vouloir archiver ce KRI ?\n\nIl sera déplacé dans les archives.')) {
+                archiverKri(kriId);
+            }
+        });
+    });
+
+    document.querySelectorAll('.restaurer-kri').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const kriId = this.getAttribute('data-kri-id');
+            console.log('Restauration KRI:', kriId);
+            
+            if (confirm('Êtes-vous sûr de vouloir restaurer ce KRI ?\n\nIl redeviendra actif et apparaîtra dans la liste principale.')) {
+                restaurerKri(kriId);
+            }
+        });
+    });
+
+    document.querySelectorAll('.supprimer-kri').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const kriId = this.getAttribute('data-kri-id');
+            console.log('Suppression KRI:', kriId);
+            preparerSuppressionKri(kriId);
+        });
+    });
+
+    document.querySelectorAll('.dupliquer-kri').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const kriId = this.getAttribute('data-kri-id');
+            console.log('Duplication KRI:', kriId);
+            
+            if (confirm('Êtes-vous sûr de vouloir dupliquer ce KRI ?')) {
+                dupliquerKri(kriId);
+            }
+        });
+    });
+
+    // Fonctions améliorées avec gestion d'erreurs
+    function archiverKri(kriId) {
+        fetch(`/kri/${kriId}/changer-statut`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `action=archiver&csrf_token=${getCsrfToken()}`
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            throw new Error('Erreur réseau');
+        })
+        .then(data => {
+            if (data.success) {
+                showToast('KRI archivé avec succès', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                throw new Error(data.error || 'Erreur lors de l\'archivage');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showToast('Erreur: ' + error.message, 'error');
+        });
+    }
+
+    function restaurerKri(kriId) {
+        fetch(`/kri/${kriId}/changer-statut`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `action=restaurer&csrf_token=${getCsrfToken()}`
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.json();
+            }
+            throw new Error('Erreur réseau');
+        })
+        .then(data => {
+            if (data.success) {
+                showToast('KRI restauré avec succès', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                throw new Error(data.error || 'Erreur lors de la restauration');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showToast('Erreur: ' + error.message, 'error');
+        });
+    }
+
+    function dupliquerKri(kriId) {
+        fetch(`/kri/${kriId}/dupliquer`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `csrf_token=${getCsrfToken()}`
+        })
+        .then(response => {
+            if (response.ok) {
+                showToast('KRI dupliqué avec succès', 'success');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                throw new Error('Erreur lors de la duplication');
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            showToast('Erreur: ' + error.message, 'error');
+        });
+    }
+
+    function preparerSuppressionKri(kriId) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer définitivement ce KRI ?\n\nCette action est irréversible et supprimera également toutes les mesures associées.')) {
+            const form = document.getElementById('formSuppressionKri');
+            form.action = `/kri/${kriId}/supprimer-definitivement`;
+            const modal = new bootstrap.Modal(document.getElementById('confirmationSuppressionModal'));
+            modal.show();
+        }
+    }
+
+    // Fonctions utilitaires
+    function getCsrfToken() {
+        const csrfInput = document.querySelector('input[name="csrf_token"]');
+        return csrfInput ? csrfInput.value : '';
+    }
+
+    function showToast(message, type = 'info') {
+        // Implémentation simple d'un toast
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+        toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+        toast.innerHTML = `
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 5000);
+    }
+
+    // Initialisation des graphiques
+    {% for kri in kris %}
+    {% if kri.mesures and kri.mesures|length > 1 %}
+    const ctx{{ kri.id }} = document.getElementById('kriChart{{ kri.id }}');
+    if (ctx{{ kri.id }}) {
+        fetch('{{ url_for("api_kri_evolution", kri_id=kri.id) }}')
+            .then(response => response.json())
+            .then(data => {
+                new Chart(ctx{{ kri.id }}, {
+                    type: 'line',
+                    data: {
+                        labels: data.dates,
+                        datasets: [{
+                            label: '{{ kri.nom }}',
+                            data: data.valeurs,
+                            borderColor: '#007bff',
+                            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: false
+                            }
+                        }
+                    }
+                });
+            })
+            .catch(error => {
+                console.error('Erreur chargement graphique KRI {{ kri.id }}:', error);
+            });
+    }
+    {% endif %}
+    {% endfor %}
+});
+</script>
+{% endblock %}

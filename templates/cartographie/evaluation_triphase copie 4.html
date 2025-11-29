@@ -1,0 +1,1064 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <!-- En-tête avec navigation -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}">Cartographie</a></li>
+                            <li class="breadcrumb-item"><a href="{{ url_for('detail_risque', id=risque.id) }}">{{ risque.reference }}</a></li>
+                            <li class="breadcrumb-item active">Évaluation Triphase</li>
+                        </ol>
+                    </nav>
+                    <h1 class="h3 mb-2">Évaluation Triphase du Risque</h1>
+                    <p class="text-muted">{{ risque.reference }} - {{ risque.intitule }}</p>
+                </div>
+                <div class="btn-group">
+                    <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Retour au risque
+                    </a>
+                    <!-- Dans la section des boutons d'action -->
+                    <div class="btn-group ms-2">
+                        <button type="button" class="btn btn-success dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="fas fa-download me-2"></i>Exporter
+                        </button>
+                        <ul class="dropdown-menu">
+                            <li>
+                                <a class="dropdown-item" href="{{ url_for('export_evaluations_triphase_excel') }}">
+                                    <i class="fas fa-file-excel me-2 text-success"></i>
+                                    Export Excel Complet
+                                </a>
+                            </li>
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="exporterEvaluationCourante()">
+                                    <i class="fas fa-file-pdf me-2 text-danger"></i>
+                                    PDF Évaluation Courante
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#guideModal">
+                        <i class="fas fa-question-circle me-2"></i>Guide
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Colonne principale - Processus d'évaluation -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <ul class="nav nav-pills nav-fill" id="evaluationTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="phase1-tab" data-bs-toggle="pill" data-bs-target="#phase1" type="button" role="tab">
+                                <i class="fas fa-search me-2"></i>Phase 1<br>
+                                <small class="text-muted">Pré-évaluation</small>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="phase2-tab" data-bs-toggle="pill" data-bs-target="#phase2" type="button" role="tab">
+                                <i class="fas fa-check-circle me-2"></i>Phase 2<br>
+                                <small class="text-muted">Validation</small>
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="phase3-tab" data-bs-toggle="pill" data-bs-target="#phase3" type="button" role="tab">
+                                <i class="fas fa-flag me-2"></i>Phase 3<br>
+                                <small class="text-muted">Confirmation</small>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body p-4">
+                    <div class="tab-content" id="evaluationTabsContent">
+                        <!-- PHASE 1 - Pré-évaluation -->
+                        <div class="tab-pane fade show active" id="phase1" role="tabpanel">
+                            <form method="POST" id="phase1Form">
+                                {{ form.csrf_token }}
+                                <input type="hidden" name="phase" value="1">
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Impact Potentiel</label>
+                                            <select class="form-select form-select-lg" name="impact_pre" required onchange="calculerScorePhase1()">
+                                                <option value="">Sélectionnez l'impact...</option>
+                                                <option value="1" {% if evaluation_en_cours and evaluation_en_cours.impact_pre == 1 %}selected{% endif %}>1 - Négligeable</option>
+                                                <option value="2" {% if evaluation_en_cours and evaluation_en_cours.impact_pre == 2 %}selected{% endif %}>2 - Mineur</option>
+                                                <option value="3" {% if evaluation_en_cours and evaluation_en_cours.impact_pre == 3 %}selected{% endif %}>3 - Modéré</option>
+                                                <option value="4" {% if evaluation_en_cours and evaluation_en_cours.impact_pre == 4 %}selected{% endif %}>4 - Important</option>
+                                                <option value="5" {% if evaluation_en_cours and evaluation_en_cours.impact_pre == 5 %}selected{% endif %}>5 - Critique</option>
+                                            </select>
+                                            <div class="form-text" id="impactDescription"></div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Probabilité</label>
+                                            <select class="form-select form-select-lg" name="probabilite_pre" required onchange="calculerScorePhase1()">
+                                                <option value="">Sélectionnez la probabilité...</option>
+                                                <option value="1" {% if evaluation_en_cours and evaluation_en_cours.probabilite_pre == 1 %}selected{% endif %}>1 - Très rare</option>
+                                                <option value="2" {% if evaluation_en_cours and evaluation_en_cours.probabilite_pre == 2 %}selected{% endif %}>2 - Rare</option>
+                                                <option value="3" {% if evaluation_en_cours and evaluation_en_cours.probabilite_pre == 3 %}selected{% endif %}>3 - Possible</option>
+                                                <option value="4" {% if evaluation_en_cours and evaluation_en_cours.probabilite_pre == 4 %}selected{% endif %}>4 - Probable</option>
+                                                <option value="5" {% if evaluation_en_cours and evaluation_en_cours.probabilite_pre == 5 %}selected{% endif %}>5 - Très probable</option>
+                                            </select>
+                                            <div class="form-text" id="probabiliteDescription"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Niveau de Maîtrise</label>
+                                            <select class="form-select" name="niveau_maitrise_pre">
+                                                <option value="1" {% if evaluation_en_cours and evaluation_en_cours.niveau_maitrise_pre == 1 %}selected{% endif %}>1 - Insuffisant</option>
+                                                <option value="2" {% if evaluation_en_cours and evaluation_en_cours.niveau_maitrise_pre == 2 %}selected{% endif %}>2 - Partiel</option>
+                                                <option value="3" {% if evaluation_en_cours and evaluation_en_cours.niveau_maitrise_pre == 3 %}selected{% endif %}>3 - Adéquat</option>
+                                                <option value="4" {% if evaluation_en_cours and evaluation_en_cours.niveau_maitrise_pre == 4 %}selected{% endif %}>4 - Bon</option>
+                                                <option value="5" {% if evaluation_en_cours and evaluation_en_cours.niveau_maitrise_pre == 5 %}selected{% endif %}>5 - Excellent</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Référent Pré-évaluation</label>
+                                            <select class="form-select" name="referent_pre_evaluation_id">
+                                                <option value="0">Sélectionnez un référent...</option>
+                                                {% for user in referents %}
+                                                <option value="{{ user.id }}" {% if evaluation_en_cours and evaluation_en_cours.referent_pre_evaluation_id == user.id %}selected{% endif %}>
+                                                    {{ user.username }} - {{ user.role }}
+                                                </option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Commentaire Pré-évaluation</label>
+                                    <textarea class="form-control" name="commentaire_pre_evaluation" rows="3" placeholder="Observations, justifications...">{{ evaluation_en_cours.commentaire_pre_evaluation if evaluation_en_cours }}</textarea>
+                                </div>
+
+                                <!-- Résultat calculé -->
+                                <div class="card bg-light mb-4" id="resultatPhase1" style="display: none;">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">Résultat de la Pré-évaluation</h5>
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="fw-bold">Score Calculé</div>
+                                                <div class="h3" id="scoreCalculé">0</div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="fw-bold">Niveau de Risque</div>
+                                                <div class="h3"><span class="badge" id="niveauRisque">-</span></div>
+                                            </div>
+                                            <div class="col-md-4">
+                                                <div class="fw-bold">Matrice</div>
+                                                <div id="positionMatrice">-</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        {% if evaluation_en_cours and evaluation_en_cours.date_pre_evaluation %}
+                                        <small class="text-muted">
+                                            Dernière pré-évaluation: {{ evaluation_en_cours.date_pre_evaluation.strftime('%d/%m/%Y à %H:%M') }}
+                                        </small>
+                                        {% endif %}
+                                    </div>
+                                    <button type="submit" name="submit_phase" value="phase1" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-save me-2"></i>Enregistrer la Pré-évaluation
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- PHASE 2 - Validation -->
+                        <div class="tab-pane fade" id="phase2" role="tabpanel">
+                            <form method="POST" id="phase2Form">
+                                {{ form.csrf_token }}
+                                <input type="hidden" name="phase" value="2">
+                                
+                                {% if evaluation_en_cours and evaluation_en_cours.date_pre_evaluation %}
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Pré-évaluation réalisée le {{ evaluation_en_cours.date_pre_evaluation.strftime('%d/%m/%Y') }}
+                                    {% if evaluation_en_cours.referent_pre_evaluation %}
+                                    par {{ evaluation_en_cours.referent_pre_evaluation.username }}
+                                    {% endif %}
+                                </div>
+
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">Pré-évaluation</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row text-center">
+                                                    <div class="col-4">
+                                                        <small>Impact</small>
+                                                        <div class="h5">{{ evaluation_en_cours.impact_pre }}/5</div>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <small>Probabilité</small>
+                                                        <div class="h5">{{ evaluation_en_cours.probabilite_pre }}/5</div>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <small>Score</small>
+                                                        <div class="h5">{{ evaluation_en_cours.impact_pre * evaluation_en_cours.probabilite_pre }}</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="card">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">Validation</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Impact ajusté</label>
+                                                        <select class="form-select form-select-sm" name="impact_val" onchange="calculerScorePhase2()">
+                                                            <option value="0">Identique</option>
+                                                            {% for i in range(1, 6) %}
+                                                            <option value="{{ i }}" {% if evaluation_en_cours.impact_val == i %}selected{% endif %}>{{ i }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Probabilité ajustée</label>
+                                                        <select class="form-select form-select-sm" name="probabilite_val" onchange="calculerScorePhase2()">
+                                                            <option value="0">Identique</option>
+                                                            {% for i in range(1, 6) %}
+                                                            <option value="{{ i }}" {% if evaluation_en_cours.probabilite_val == i %}selected{% endif %}>{{ i }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Niveau de Maîtrise ajusté</label>
+                                            <select class="form-select" name="niveau_maitrise_val">
+                                                <option value="0">Identique</option>
+                                                {% for i in range(1, 6) %}
+                                                <option value="{{ i }}" {% if evaluation_en_cours.niveau_maitrise_val == i %}selected{% endif %}>{{ i }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Statut de Validation</label>
+                                            <select class="form-select" name="statut_validation" required>
+                                                <option value="en_attente" {% if evaluation_en_cours.statut_validation == 'en_attente' %}selected{% endif %}>En attente</option>
+                                                <option value="valide" {% if evaluation_en_cours.statut_validation == 'valide' %}selected{% endif %}>Validé</option>
+                                                <option value="a_revoir" {% if evaluation_en_cours.statut_validation == 'a_revoir' %}selected{% endif %}>À revoir</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Commentaire Validation</label>
+                                    <textarea class="form-control" name="commentaire_validation" rows="3" placeholder="Justification des ajustements...">{{ evaluation_en_cours.commentaire_validation if evaluation_en_cours }}</textarea>
+                                </div>
+
+                                <!-- Résultat Phase 2 -->
+                                <div class="card bg-warning bg-opacity-10 mb-4" id="resultatPhase2">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">Résultat Final de Validation</h5>
+                                        <div class="row">
+                                            <div class="col-md-3">
+                                                <div class="fw-bold">Impact Final</div>
+                                                <div class="h4" id="impactFinal2">-</div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="fw-bold">Probabilité Finale</div>
+                                                <div class="h4" id="probabiliteFinale2">-</div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="fw-bold">Score Final</div>
+                                                <div class="h4" id="scoreFinal2">-</div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="fw-bold">Niveau Final</div>
+                                                <div class="h4"><span class="badge" id="niveauFinal2">-</span></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        {% if evaluation_en_cours and evaluation_en_cours.date_validation %}
+                                        <small class="text-muted">
+                                            Dernière validation: {{ evaluation_en_cours.date_validation.strftime('%d/%m/%Y à %H:%M') }}
+                                            {% if evaluation_en_cours.validateur %}
+                                            par {{ evaluation_en_cours.validateur.username }}
+                                            {% endif %}
+                                        </small>
+                                        {% endif %}
+                                    </div>
+                                    <button type="submit" name="submit_phase" value="phase2" class="btn btn-warning btn-lg">
+                                        <i class="fas fa-check-double me-2"></i>Valider l'Évaluation
+                                    </button>
+                                </div>
+
+                                {% else %}
+                                <div class="alert alert-warning text-center">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    La Phase 1 (Pré-évaluation) doit être complétée avant de pouvoir valider.
+                                </div>
+                                {% endif %}
+                            </form>
+                        </div>
+
+                        <!-- PHASE 3 - Confirmation -->
+                        <div class="tab-pane fade" id="phase3" role="tabpanel">
+                            <form method="POST" id="phase3Form">
+                                {{ form.csrf_token }}
+                                <input type="hidden" name="phase" value="3">
+                                
+                                {% if evaluation_en_cours and evaluation_en_cours.date_validation %}
+                                <div class="alert alert-success">
+                                    <i class="fas fa-check-circle me-2"></i>
+                                    Évaluation validée le {{ evaluation_en_cours.date_validation.strftime('%d/%m/%Y') }}
+                                    {% if evaluation_en_cours.validateur %}
+                                    par {{ evaluation_en_cours.validateur.username }}
+                                    {% endif %}
+                                </div>
+
+                                <div class="row mb-4">
+                                    <div class="col-md-4">
+                                        <div class="card">
+                                            <div class="card-header bg-light">
+                                                <h6 class="mb-0">Pré-évaluation</h6>
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <div class="h6">{{ evaluation_en_cours.impact_pre }} × {{ evaluation_en_cours.probabilite_pre }}</div>
+                                                <small class="text-muted">Score: {{ evaluation_en_cours.impact_pre * evaluation_en_cours.probabilite_pre }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="card">
+                                            <div class="card-header bg-warning bg-opacity-25">
+                                                <h6 class="mb-0">Validation</h6>
+                                            </div>
+                                            <div class="card-body text-center">
+                                                {% set impact_val = evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre %}
+                                                {% set prob_val = evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre %}
+                                                <div class="h6">{{ impact_val }} × {{ prob_val }}</div>
+                                                <small class="text-muted">Score: {{ impact_val * prob_val }}</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="card border-primary">
+                                            <div class="card-header bg-primary bg-opacity-10">
+                                                <h6 class="mb-0 text-primary">Confirmation Finale</h6>
+                                            </div>
+                                            <div class="card-body text-center">
+                                                <div class="row">
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Impact</label>
+                                                        <select class="form-select form-select-sm" name="impact_conf" onchange="calculerScorePhase3()">
+                                                            <option value="0">Identique</option>
+                                                            {% for i in range(1, 6) %}
+                                                            <option value="{{ i }}" {% if evaluation_en_cours.impact_conf == i %}selected{% endif %}>{{ i }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <label class="form-label small">Probabilité</label>
+                                                        <select class="form-select form-select-sm" name="probabilite_conf" onchange="calculerScorePhase3()">
+                                                            <option value="0">Identique</option>
+                                                            {% for i in range(1, 6) %}
+                                                            <option value="{{ i }}" {% if evaluation_en_cours.probabilite_conf == i %}selected{% endif %}>{{ i }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Niveau de Maîtrise final</label>
+                                            <select class="form-select" name="niveau_maitrise_conf">
+                                                <option value="0">Identique</option>
+                                                {% for i in range(1, 6) %}
+                                                <option value="{{ i }}" {% if evaluation_en_cours.niveau_maitrise_conf == i %}selected{% endif %}>{{ i }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold">Campagne d'évaluation</label>
+                                            <input type="text" class="form-control" name="campagne_nom" value="{{ evaluation_en_cours.campagne_nom or '' }}" placeholder="Nom de la campagne...">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Date de début</label>
+                                        <input type="date" class="form-control" name="campagne_date_debut" value="{{ evaluation_en_cours.campagne_date_debut or '' }}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-bold">Date de fin</label>
+                                        <input type="date" class="form-control" name="campagne_date_fin" value="{{ evaluation_en_cours.campagne_date_fin or '' }}">
+                                    </div>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Objectif de la campagne</label>
+                                    <textarea class="form-control" name="campagne_objectif" rows="2" placeholder="Objectifs spécifiques...">{{ evaluation_en_cours.campagne_objectif or '' }}</textarea>
+                                </div>
+
+                                <div class="mb-4">
+                                    <label class="form-label fw-bold">Commentaire Final</label>
+                                    <textarea class="form-control" name="commentaire_confirmation" rows="3" placeholder="Synthèse et recommandations finales...">{{ evaluation_en_cours.commentaire_confirmation if evaluation_en_cours }}</textarea>
+                                </div>
+
+                                <!-- Résultat Final -->
+                                <div class="card border-primary mb-4" id="resultatPhase3">
+                                    <div class="card-header bg-primary text-white">
+                                        <h5 class="mb-0"><i class="fas fa-flag me-2"></i>Résultat Final de l'Évaluation</h5>
+                                    </div>
+                                    <div class="card-body text-center">
+                                        <div class="row">
+                                            <div class="col-md-2">
+                                                <div class="fw-bold">Impact</div>
+                                                <div class="h3 text-primary" id="impactFinal3">-</div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="fw-bold">Probabilité</div>
+                                                <div class="h3 text-primary" id="probabiliteFinale3">-</div>
+                                            </div>
+                                            <div class="col-md-2">
+                                                <div class="fw-bold">Score</div>
+                                                <div class="h3 text-primary" id="scoreFinal3">-</div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="fw-bold">Niveau de Risque</div>
+                                                <div class="h3"><span class="badge bg-primary" id="niveauFinal3">-</span></div>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <div class="fw-bold">Position Matrice</div>
+                                                <div class="h5" id="positionFinale">-</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        {% if evaluation_en_cours and evaluation_en_cours.date_confirmation %}
+                                        <small class="text-muted">
+                                            Dernière confirmation: {{ evaluation_en_cours.date_confirmation.strftime('%d/%m/%Y à %H:%M') }}
+                                            {% if evaluation_en_cours.evaluateur_final %}
+                                            par {{ evaluation_en_cours.evaluateur_final.username }}
+                                            {% endif %}
+                                        </small>
+                                        {% endif %}
+                                    </div>
+                                    <button type="submit" name="submit_phase" value="phase3" class="btn btn-success btn-lg">
+                                        <i class="fas fa-flag-checkered me-2"></i>Confirmer l'Évaluation Finale
+                                    </button>
+                                </div>
+
+                                {% else %}
+                                <div class="alert alert-warning text-center">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    La Phase 2 (Validation) doit être complétée avant confirmation finale.
+                                </div>
+                                {% endif %}
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Colonne latérale - Informations et visualisations -->
+        <div class="col-lg-4">
+            <!-- Carte du risque -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Fiche du Risque</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Référence</strong>
+                        <span class="h6">{{ risque.reference }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Intitulé</strong>
+                        <span>{{ risque.intitule }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Catégorie</strong>
+                        <span class="badge bg-secondary">{{ risque.categorie }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Processus</strong>
+                        <span>{{ risque.processus_concerne or 'Non spécifié' }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Cartographie</strong>
+                        <span>{{ risque.cartographie.nom }}</span>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Statut Évaluation</strong>
+                        {% if phase_actuelle == 'termine' %}
+                        <span class="badge bg-success">Terminée</span>
+                        {% elif phase_actuelle == 'phase3' %}
+                        <span class="badge bg-warning">En confirmation</span>
+                        {% elif phase_actuelle == 'phase2' %}
+                        <span class="badge bg-info">En validation</span>
+                        {% else %}
+                        <span class="badge bg-secondary">En pré-évaluation</span>
+                        {% endif %}
+                    </div>
+
+                    {% if evaluation_en_cours and evaluation_en_cours.niveau_risque %}
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Niveau Actuel</strong>
+                        {% set niveau = evaluation_en_cours.niveau_risque %}
+                        {% if niveau == 'Critique' %}
+                        <span class="badge bg-danger">{{ niveau }}</span>
+                        {% elif niveau == 'Élevé' %}
+                        <span class="badge bg-warning">{{ niveau }}</span>
+                        {% elif niveau == 'Moyen' %}
+                        <span class="badge bg-info">{{ niveau }}</span>
+                        {% else %}
+                        <span class="badge bg-success">{{ niveau }}</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Visualisation Matrice -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-network me-2"></i>Position Matrice</h5>
+                </div>
+                <div class="card-body text-center">
+                    {% if evaluation_en_cours and evaluation_en_cours.score_risque %}
+                    <div id="miniMatrice" class="mb-3">
+                        <!-- Mini matrice sera générée par JavaScript -->
+                        <canvas id="matriceCanvas" width="200" height="200" style="max-width: 100%;"></canvas>
+                    </div>
+                    <div class="small text-muted">
+                        Score: <strong>{{ evaluation_en_cours.score_risque }}</strong> | 
+                        Impact: <strong>{{ evaluation_en_cours.impact_pre }}</strong> | 
+                        Probabilité: <strong>{{ evaluation_en_cours.probabilite_pre }}</strong>
+                    </div>
+                    {% else %}
+                    <div class="text-muted">
+                        <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                        <p class="mb-0">Completez l'évaluation pour voir la position dans la matrice</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- KRI Associé -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>KRI Associé</h5>
+                </div>
+                <div class="card-body">
+                    {% if risque.kri %}
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Indicateur</strong>
+                        <span>{{ risque.kri.nom }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong class="d-block text-muted small">Dernière mesure</strong>
+                        {% if risque.kri.mesures %}
+                        {% set derniere_mesure = risque.kri.mesures|sort(attribute='date_mesure', reverse=true)|first %}
+                        <span class="h5">{{ derniere_mesure.valeur }} {{ risque.kri.unite_mesure }}</span>
+                        <small class="text-muted d-block">{{ derniere_mesure.date_mesure.strftime('%d/%m/%Y') }}</small>
+                        {% else %}
+                        <span class="text-muted">Aucune mesure</span>
+                        {% endif %}
+                    </div>
+                    <a href="{{ url_for('liste_kri') }}" class="btn btn-outline-primary btn-sm">
+                        <i class="fas fa-external-link-alt me-1"></i>Voir le KRI
+                    </a>
+                    {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-chart-line fa-2x mb-2"></i>
+                        <p class="mb-3">Aucun KRI associé à ce risque</p>
+                        <a href="{{ url_for('nouveau_kri', risque_id=risque.id) }}" class="btn btn-primary btn-sm">
+                            <i class="fas fa-plus me-1"></i>Créer un KRI
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Guide -->
+<div class="modal fade" id="guideModal" tabindex="-1" aria-labelledby="guideModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="guideModalLabel">
+                    <i class="fas fa-book me-2"></i>Guide d'Évaluation Triphase
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card border-primary mb-3">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0">Phase 1 - Pré-évaluation</h6>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Objectif:</strong> Identification initiale du risque</p>
+                                <p><strong>Acteur:</strong> Référent métier</p>
+                                <p><strong>Livrable:</strong> Score préliminaire</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-warning mb-3">
+                            <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0">Phase 2 - Validation</h6>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Objectif:</strong> Validation et ajustement</p>
+                                <p><strong>Acteur:</strong> Comité de validation</p>
+                                <p><strong>Livrable:</strong> Score validé</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card border-success mb-3">
+                            <div class="card-header bg-success text-white">
+                                <h6 class="mb-0">Phase 3 - Confirmation</h6>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Objectif:</strong> Finalisation et reporting</p>
+                                <p><strong>Acteur:</strong> Évaluateur final</p>
+                                <p><strong>Livrable:</strong> Score définitif</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="mt-4">Échelle d'Évaluation</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Score</th>
+                                <th>Niveau</th>
+                                <th>Couleur</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>1-4</td>
+                                <td>Faible</td>
+                                <td><span class="badge bg-success">Vert</span></td>
+                                <td>Surveillance standard</td>
+                            </tr>
+                            <tr>
+                                <td>5-10</td>
+                                <td>Moyen</td>
+                                <td><span class="badge bg-warning">Jaune</span></td>
+                                <td>Surveillance renforcée</td>
+                            </tr>
+                            <tr>
+                                <td>11-16</td>
+                                <td>Élevé</td>
+                                <td><span class="badge" style="background-color: #ff8c00; color: white;">Orange</span></td>
+                                <td>Actions correctives</td>
+                            </tr>
+                            <tr>
+                                <td>17-25</td>
+                                <td>Critique</td>
+                                <td><span class="badge bg-danger">Rouge</span></td>
+                                <td>Actions immédiates</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function exporterEvaluationCourante() {
+    // Récupérer les données de l'évaluation courante
+    const risqueRef = "{{ risque.reference }}";
+    const risqueIntitule = "{{ risque.intitule }}";
+    const dateExport = new Date().toLocaleDateString('fr-FR');
+    
+    // Créer un contenu HTML pour l'export PDF
+    const content = `
+        <html>
+        <head>
+            <title>Évaluation ${risqueRef}</title>
+            <style>
+                body { font-family: Arial, sans-serif; margin: 20px; }
+                .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 10px; margin-bottom: 20px; }
+                .section { margin-bottom: 20px; }
+                .badge { padding: 5px 10px; border-radius: 4px; color: white; font-weight: bold; }
+                .badge-faible { background: #27ae60; }
+                .badge-moyen { background: #f39c12; }
+                .badge-eleve { background: #ff8c00; }
+                .badge-critique { background: #e74c3c; }
+                .matrix { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin: 10px 0; }
+                .matrix-cell { padding: 10px; text-align: center; border: 1px solid #ddd; font-weight: bold; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h1>ÉVALUATION TRIPHASÉE DU RISQUE</h1>
+                <h2>${risqueRef} - ${risqueIntitule}</h2>
+                <p>Export généré le ${dateExport}</p>
+            </div>
+            
+            <div class="section">
+                <h3>Résumé de l'Évaluation</h3>
+                <!-- Ajouter ici les données dynamiques de l'évaluation -->
+            </div>
+            
+            <div class="section">
+                <h3>Matrice de Positionnement</h3>
+                <!-- Ajouter ici la matrice générée -->
+            </div>
+        </body>
+        </html>
+    `;
+    
+    // Ouvrir une nouvelle fenêtre pour l'impression/PDF
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(content);
+    printWindow.document.close();
+    printWindow.print();
+}
+
+// Données des descriptions
+const impactDescriptions = {
+    1: "Impact minime sur les objectifs - Pertes négligeables",
+    2: "Impact limité sur les objectifs - Pertes mineures",
+    3: "Impact significatif sur les objectifs - Pertes modérées", 
+    4: "Impact majeur sur les objectifs - Pertes importantes",
+    5: "Impact catastrophique sur les objectifs - Pertes critiques"
+};
+
+const probabiliteDescriptions = {
+    1: "Moins d'une fois par an - Très improbable",
+    2: "Une fois par an - Peu probable",
+    3: "Plusieurs fois par an - Possible",
+    4: "Une fois par mois - Probable", 
+    5: "Une fois par semaine ou plus - Très probable"
+};
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', function() {
+    // Activer les tooltips Bootstrap
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    // Initialiser les calculs
+    calculerScorePhase1();
+    calculerScorePhase2(); 
+    calculerScorePhase3();
+    dessinerMiniMatrice();
+
+    // Gérer l'affichage des descriptions
+    document.querySelectorAll('select[name="impact_pre"]').forEach(select => {
+        select.addEventListener('change', function() {
+            const description = impactDescriptions[this.value] || '';
+            document.getElementById('impactDescription').textContent = description;
+        });
+        // Déclencher l'événement pour l'état initial
+        if (select.value) select.dispatchEvent(new Event('change'));
+    });
+
+    document.querySelectorAll('select[name="probabilite_pre"]').forEach(select => {
+        select.addEventListener('change', function() {
+            const description = probabiliteDescriptions[this.value] || '';
+            document.getElementById('probabiliteDescription').textContent = description;
+        });
+        if (select.value) select.dispatchEvent(new Event('change'));
+    });
+});
+
+// Calcul Phase 1
+function calculerScorePhase1() {
+    const impact = parseInt(document.querySelector('select[name="impact_pre"]').value) || 0;
+    const probabilite = parseInt(document.querySelector('select[name="probabilite_pre"]').value) || 0;
+    
+    if (impact > 0 && probabilite > 0) {
+        const score = impact * probabilite;
+        const niveau = calculerNiveauRisque(score);
+        
+        document.getElementById('scoreCalculé').textContent = score;
+        document.getElementById('niveauRisque').textContent = niveau.nom;
+        document.getElementById('niveauRisque').className = `badge bg-${niveau.couleur}`;
+        document.getElementById('positionMatrice').textContent = `Impact ${impact} / Probabilité ${probabilite}`;
+        
+        document.getElementById('resultatPhase1').style.display = 'block';
+        dessinerMiniMatrice(impact, probabilite, score);
+    } else {
+        document.getElementById('resultatPhase1').style.display = 'none';
+    }
+}
+
+// Calcul Phase 2  
+function calculerScorePhase2() {
+    const impactPre = {{ evaluation_en_cours.impact_pre if evaluation_en_cours else 0 }};
+    const probabilitePre = {{ evaluation_en_cours.probabilite_pre if evaluation_en_cours else 0 }};
+    
+    const impactVal = parseInt(document.querySelector('select[name="impact_val"]').value) || 0;
+    const probabiliteVal = parseInt(document.querySelector('select[name="probabilite_val"]').value) || 0;
+    
+    const impactFinal = impactVal > 0 ? impactVal : impactPre;
+    const probabiliteFinale = probabiliteVal > 0 ? probabiliteVal : probabilitePre;
+    
+    if (impactFinal > 0 && probabiliteFinale > 0) {
+        const score = impactFinal * probabiliteFinale;
+        const niveau = calculerNiveauRisque(score);
+        
+        document.getElementById('impactFinal2').textContent = impactFinal;
+        document.getElementById('probabiliteFinale2').textContent = probabiliteFinale;
+        document.getElementById('scoreFinal2').textContent = score;
+        document.getElementById('niveauFinal2').textContent = niveau.nom;
+        document.getElementById('niveauFinal2').className = `badge bg-${niveau.couleur}`;
+        
+        dessinerMiniMatrice(impactFinal, probabiliteFinale, score);
+    }
+}
+
+// Calcul Phase 3
+function calculerScorePhase3() {
+    const impactVal = {{ evaluation_en_cours.impact_val if evaluation_en_cours and evaluation_en_cours.impact_val else evaluation_en_cours.impact_pre if evaluation_en_cours else 0 }};
+    const probabiliteVal = {{ evaluation_en_cours.probabilite_val if evaluation_en_cours and evaluation_en_cours.probabilite_val else evaluation_en_cours.probabilite_pre if evaluation_en_cours else 0 }};
+    
+    const impactConf = parseInt(document.querySelector('select[name="impact_conf"]').value) || 0;
+    const probabiliteConf = parseInt(document.querySelector('select[name="probabilite_conf"]').value) || 0;
+    
+    const impactFinal = impactConf > 0 ? impactConf : impactVal;
+    const probabiliteFinale = probabiliteConf > 0 ? probabiliteConf : probabiliteVal;
+    
+    if (impactFinal > 0 && probabiliteFinale > 0) {
+        const score = impactFinal * probabiliteFinale;
+        const niveau = calculerNiveauRisque(score);
+        
+        document.getElementById('impactFinal3').textContent = impactFinal;
+        document.getElementById('probabiliteFinale3').textContent = probabiliteFinale;
+        document.getElementById('scoreFinal3').textContent = score;
+        document.getElementById('niveauFinal3').textContent = niveau.nom;
+        document.getElementById('niveauFinal3').className = `badge bg-${niveau.couleur}`;
+        document.getElementById('positionFinale').textContent = `Impact ${impactFinal} / Probabilité ${probabiliteFinale}`;
+        
+        dessinerMiniMatrice(impactFinal, probabiliteFinale, score);
+    }
+}
+
+// Fonction utilitaire pour calculer le niveau
+function calculerNiveauRisque(score) {
+    if (score <= 4) return { nom: 'Faible', couleur: 'success' };
+    if (score <= 10) return { nom: 'Moyen', couleur: 'warning' };
+    if (score <= 16) return { nom: 'Élevé', couleur: 'danger' };
+    return { nom: 'Critique', couleur: 'dark' };
+}
+
+// Dessin de la mini matrice avec les couleurs vert, jaune, orange, rouge
+function dessinerMiniMatrice(impact = 0, probabilite = 0, score = 0) {
+    const canvas = document.getElementById('matriceCanvas');
+    const ctx = canvas.getContext('2d');
+    const size = 200;
+    const cellSize = size / 5;
+    
+    // Redimensionner le canvas
+    canvas.width = size;
+    canvas.height = size;
+    
+    // Effacer le canvas
+    ctx.clearRect(0, 0, size, size);
+    
+    // Dessiner la grille avec les nouvelles couleurs
+    for (let i = 0; i < 5; i++) {
+        for (let j = 0; j < 5; j++) {
+            const scoreCell = (5 - i) * (j + 1); // Inverser l'axe Y pour l'impact
+            const couleur = getCouleurCellule(scoreCell);
+            
+            ctx.fillStyle = couleur;
+            ctx.fillRect(j * cellSize, i * cellSize, cellSize, cellSize);
+            
+            ctx.strokeStyle = '#ddd';
+            ctx.strokeRect(j * cellSize, i * cellSize, cellSize, cellSize);
+            
+            // Score dans la cellule
+            ctx.fillStyle = scoreCell > 12 ? 'white' : 'black';
+            ctx.font = '10px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(
+                scoreCell.toString(), 
+                j * cellSize + cellSize / 2, 
+                i * cellSize + cellSize / 2
+            );
+        }
+    }
+    
+    // Marquer la position actuelle
+    if (impact > 0 && probabilite > 0) {
+        const x = (probabilite - 1) * cellSize + cellSize / 2;
+        const y = (5 - impact) * cellSize + cellSize / 2; // Inverser Y pour l'impact
+        
+        ctx.fillStyle = 'red';
+        ctx.beginPath();
+        ctx.arc(x, y, 6, 0, 2 * Math.PI);
+        ctx.fill();
+        
+        ctx.strokeStyle = 'white';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+    }
+}
+
+// Fonction corrigée pour utiliser vert, jaune, orange, rouge
+function getCouleurCellule(score) {
+    if (score <= 4) return '#28a745';    // Vert
+    if (score <= 10) return '#ffc107';   // Jaune  
+    if (score <= 16) return '#ff8c00';   // Orange
+    return '#dc3545';                    // Rouge
+}
+
+// Gestion des onglets avec sauvegarde de l'état
+document.addEventListener('DOMContentLoaded', function() {
+    const tabs = document.querySelectorAll('button[data-bs-toggle="pill"]');
+    tabs.forEach(tab => {
+        tab.addEventListener('shown.bs.tab', function (event) {
+            // Sauvegarder l'onglet actif
+            localStorage.setItem('activeEvaluationTab', event.target.id);
+        });
+    });
+    
+    // Restaurer l'onglet actif
+    const activeTabId = localStorage.getItem('activeEvaluationTab');
+    if (activeTabId) {
+        const activeTab = document.getElementById(activeTabId);
+        if (activeTab) {
+            const tab = new bootstrap.Tab(activeTab);
+            tab.show();
+        }
+    }
+});
+
+// Validation des formulaires
+document.querySelectorAll('form').forEach(form => {
+    form.addEventListener('submit', function(e) {
+        const submitBtn = this.querySelector('button[type="submit"]');
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Traitement...';
+        }
+    });
+});
+</script>
+
+<style>
+.nav-pills .nav-link {
+    border-radius: 0.5rem;
+    padding: 1rem 0.5rem;
+    margin: 0 0.25rem;
+    transition: all 0.3s ease;
+}
+
+.nav-pills .nav-link.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+}
+
+.nav-pills .nav-link:not(.active):hover {
+    background-color: #f8f9fa;
+    transform: translateY(-2px);
+}
+
+.card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.form-select-lg {
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+}
+
+.badge {
+    font-size: 0.9em;
+    padding: 0.5em 0.75em;
+}
+
+#matriceCanvas {
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+}
+
+.alert {
+    border: none;
+    border-left: 4px solid;
+}
+
+.alert-info { border-left-color: #0dcaf0; }
+.alert-warning { border-left-color: #ffc107; }
+.alert-success { border-left-color: #198754; }
+
+/* Styles pour la matrice dans le guide */
+.badge[style*="background-color: #ff8c00"] {
+    background-color: #ff8c00 !important;
+    color: white !important;
+}
+</style>
+{% endblock %}

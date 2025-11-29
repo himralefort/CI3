@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="fas fa-plus-circle me-2"></i>
+                    Nouvel Audit
+                </h2>
+                <a href="{{ url_for('liste_audits') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-1"></i> Retour à la liste
+                </a>
+            </div>
+
+            <!-- Alertes -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Formulaire -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-clipboard-list me-2"></i>
+                        Informations de l'audit
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('nouvel_audit') }}">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <!-- Titre -->
+                            <div class="col-md-12 mb-3">
+                                <label for="titre" class="form-label">
+                                    Titre de l'audit <span class="text-danger">*</span>
+                                </label>
+                                {{ form.titre(class="form-control" + (" is-invalid" if form.titre.errors else ""), placeholder="Ex: Audit de conformité processus RH") }}
+                                {% if form.titre.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.titre.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-md-12 mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                {{ form.description(class="form-control", rows="3", placeholder="Description détaillée de l'audit...") }}
+                            </div>
+
+                            <!-- Type d'audit -->
+                            <div class="col-md-6 mb-3">
+                                <label for="type_audit" class="form-label">
+                                    Type d'audit <span class="text-danger">*</span>
+                                </label>
+                                {{ form.type_audit(class="form-select" + (" is-invalid" if form.type_audit.errors else "")) }}
+                                {% if form.type_audit.errors %}
+                                    <div class="invalid-feedback">
+                                        {% for error in form.type_audit.errors %}
+                                            {{ error }}
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <!-- Processus audité -->
+                            <div class="col-md-6 mb-3">
+                                <label for="processus_id" class="form-label">Processus audité</label>
+                                {{ form.processus_id(class="form-select") }}
+                            </div>
+
+                            <!-- Responsable -->
+                            <div class="col-md-6 mb-3">
+                                <label for="responsable_id" class="form-label">Responsable</label>
+                                {{ form.responsable_id(class="form-select") }}
+                            </div>
+
+                            <!-- Dates -->
+                            <div class="col-md-3 mb-3">
+                                <label for="date_debut_prevue" class="form-label">Date de début prévue</label>
+                                {{ form.date_debut_prevue(class="form-control", type="date") }}
+                            </div>
+
+                            <div class="col-md-3 mb-3">
+                                <label for="date_fin_prevue" class="form-label">Date de fin prévue</label>
+                                {{ form.date_fin_prevue(class="form-control", type="date") }}
+                            </div>
+
+                            <!-- Portée -->
+                            <div class="col-md-12 mb-3">
+                                <label for="portee" class="form-label">Portée de l'audit</label>
+                                {{ form.portee(class="form-control", rows="2", placeholder="Périmètre et limites de l'audit...") }}
+                            </div>
+
+                            <!-- Objectifs -->
+                            <div class="col-md-12 mb-3">
+                                <label for="objectifs" class="form-label">Objectifs</label>
+                                {{ form.objectifs(class="form-control", rows="2", placeholder="Objectifs spécifiques de l'audit...") }}
+                            </div>
+
+                            <!-- Critères -->
+                            <div class="col-md-12 mb-4">
+                                <label for="criteres" class="form-label">Critères d'audit</label>
+                                {{ form.criteres(class="form-control", rows="2", placeholder="Référentiels, normes, procédures...") }}
+                            </div>
+                        </div>
+
+                        <!-- Boutons -->
+                        <div class="d-flex justify-content-between align-items-center">
+                            <a href="{{ url_for('liste_audits') }}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i> Créer l'audit
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Informations complémentaires -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h6 class="card-title mb-0">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Informations importantes
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Types d'audit disponibles :</h6>
+                            <ul class="list-unstyled">
+                                <li><span class="badge bg-primary me-2">Interne</span> Audit réalisé en interne</li>
+                                <li><span class="badge bg-success me-2">Externe</span> Audit par un organisme externe</li>
+                                <li><span class="badge bg-info me-2">Qualité</span> Audit système de management qualité</li>
+                                <li><span class="badge bg-warning me-2">Conformité</span> Audit de conformité réglementaire</li>
+                                <li><span class="badge bg-danger me-2">Sécurité</span> Audit sécurité et protection</li>
+                            </ul>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Prochaines étapes :</h6>
+                            <ol>
+                                <li>Création des constatations</li>
+                                <li>Élaboration des recommandations</li>
+                                <li>Mise en place des plans d'action</li>
+                                <li>Suivi de la mise en œuvre</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.card {
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+    border: 1px solid rgba(0, 0, 0, 0.125);
+}
+
+.form-label {
+    font-weight: 600;
+    color: #495057;
+}
+
+.btn {
+    border-radius: 0.375rem;
+}
+
+.invalid-feedback {
+    display: block;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Validation côté client
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        let isValid = true;
+        
+        // Validation du titre
+        const titre = document.getElementById('titre');
+        if (!titre.value.trim()) {
+            titre.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            titre.classList.remove('is-invalid');
+        }
+        
+        // Validation du type d'audit
+        const typeAudit = document.getElementById('type_audit');
+        if (!typeAudit.value) {
+            typeAudit.classList.add('is-invalid');
+            isValid = false;
+        } else {
+            typeAudit.classList.remove('is-invalid');
+        }
+        
+        if (!isValid) {
+            e.preventDefault();
+            // Scroll vers le premier champ invalide
+            const firstInvalid = form.querySelector('.is-invalid');
+            if (firstInvalid) {
+                firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                firstInvalid.focus();
+            }
+        }
+    });
+
+    // Aide à la saisie des dates
+    const dateDebut = document.getElementById('date_debut_prevue');
+    const dateFin = document.getElementById('date_fin_prevue');
+    
+    if (dateDebut && dateFin) {
+        dateDebut.addEventListener('change', function() {
+            if (dateDebut.value && !dateFin.value) {
+                // Suggérer une date de fin (30 jours après)
+                const date = new Date(dateDebut.value);
+                date.setDate(date.getDate() + 30);
+                dateFin.valueAsDate = date;
+            }
+        });
+    }
+
+    // Auto-complétion pour les champs texte
+    const description = document.getElementById('description');
+    if (description) {
+        description.addEventListener('focus', function() {
+            if (!this.value) {
+                this.placeholder = "Ex: Audit visant à vérifier la conformité du processus...";
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

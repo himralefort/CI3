@@ -1,0 +1,1947 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Évaluation Triphasée - {{ risque.reference }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --light-bg: #f8f9fa;
+        }
+        
+        .evaluation-container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .evaluation-header {
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            padding: 2rem;
+        }
+        
+        .risk-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-right: 0.5rem;
+        }
+        
+        .score-display {
+            text-align: center;
+            background: rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .score-value {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        
+        .phase-navigation {
+            background: var(--light-bg);
+            padding: 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .phase-item {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .phase-item.active {
+            background: var(--secondary-color);
+            color: white;
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.3);
+        }
+        
+        .phase-item.completed {
+            background: var(--success-color);
+            color: white;
+        }
+        
+        .tab-container {
+            display: flex;
+            min-height: 600px;
+        }
+        
+        .tab-nav {
+            width: 250px;
+            background: var(--light-bg);
+            border-right: 1px solid #dee2e6;
+            padding: 1rem 0;
+        }
+        
+        .tab-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+        
+        .tab-item.active {
+            background: white;
+            border-left-color: var(--secondary-color);
+            color: var(--secondary-color);
+            font-weight: bold;
+        }
+        
+        .tab-item:hover:not(.active) {
+            background: rgba(52, 152, 219, 0.1);
+        }
+        
+        .tab-content {
+            flex: 1;
+            padding: 0;
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .phase-content {
+            display: none;
+            padding: 2rem;
+        }
+        
+        .phase-content.active {
+            display: block;
+        }
+        
+        .form-card {
+            background: white;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            margin-bottom: 1.5rem;
+            border: 1px solid #e9ecef;
+        }
+        
+        .rating-container {
+            margin-bottom: 2rem;
+        }
+        
+        .rating-bar {
+            display: flex;
+            background: var(--light-bg);
+            border-radius: 50px;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .rating-option {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            margin: 0 0.25rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            background: white;
+            border: 2px solid #e9ecef;
+        }
+        
+        .rating-option.selected {
+            background: var(--secondary-color);
+            color: white;
+            border-color: var(--secondary-color);
+            transform: scale(1.05);
+        }
+        
+        .rating-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        
+        .rating-label {
+            flex: 1;
+            text-align: center;
+        }
+        
+        /* Matrice miniature */
+        .mini-matrix-container {
+            background: white;
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            border: 1px solid #e9ecef;
+            margin-bottom: 1.5rem;
+        }
+        
+        .mini-matrix {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.7rem;
+        }
+        
+        .mini-matrix th, .mini-matrix td {
+            border: 1px solid #dee2e6;
+            padding: 0.3rem;
+            text-align: center;
+            width: 16%;
+        }
+        
+        .mini-matrix .side-header {
+            background: var(--light-bg);
+            font-weight: bold;
+            font-size: 0.6rem;
+        }
+        
+        .risk-cell {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 3px;
+        }
+        
+        .risk-cell:hover {
+            transform: scale(1.1);
+            z-index: 1;
+            position: relative;
+        }
+        
+        .risk-cell.active {
+            border: 3px solid #000;
+            box-shadow: 0 0 0 2px #fff;
+        }
+        
+        .risk-faible { background: #d4edda; }
+        .risk-moyen { background: #fff3cd; }
+        .risk-eleve { background: #f8d7da; }
+        .risk-critique { background: #dc3545; color: white; }
+        
+        .btn-phase {
+            background: linear-gradient(135deg, var(--secondary-color), #2980b9);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        
+        .btn-phase:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(52, 152, 219, 0.4);
+        }
+        
+        .completion-section {
+            text-align: center;
+            padding: 4rem 2rem;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+        }
+        
+        .risk-selector {
+            background: white;
+            padding: 1.5rem;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        /* Disposition côte à côte pour évaluation et fiche */
+        .evaluation-layout {
+            display: flex;
+            gap: 2rem;
+            height: calc(100vh - 300px);
+            min-height: 600px;
+        }
+        
+        .evaluation-main {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .fiche-sidebar {
+            width: 400px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.1);
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+        }
+        
+        .fiche-header {
+            background: linear-gradient(135deg, var(--primary-color), #34495e);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 10px 10px 0 0;
+        }
+        
+        .fiche-content {
+            padding: 1.5rem;
+        }
+        
+        .fiche-section {
+            margin-bottom: 2rem;
+        }
+        
+        .fiche-section h5 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        .guide-item {
+            background: var(--light-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--secondary-color);
+        }
+        
+        /* Styles pour les onglets de la fiche */
+        .fiche-tabs {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .tab-nav-fiche {
+            display: flex;
+            background: var(--light-bg);
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        .tab-fiche {
+            flex: 1;
+            padding: 1rem 0.5rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-fiche.active {
+            color: var(--secondary-color);
+            border-bottom-color: var(--secondary-color);
+            background: white;
+            font-weight: bold;
+        }
+        
+        .tab-fiche:hover:not(.active) {
+            background: rgba(52, 152, 219, 0.1);
+            color: var(--secondary-color);
+        }
+        
+        .tab-content-fiche {
+            flex: 1;
+            overflow-y: auto;
+        }
+        
+        .tab-pane-fiche {
+            display: none;
+            height: 100%;
+        }
+        
+        .tab-pane-fiche.active {
+            display: block;
+        }
+        
+        /* Styles spécifiques pour le contenu KRI */
+        .kri-card {
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            background: white;
+        }
+        
+        .kri-status {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+        
+        .kri-status.actif {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .kri-status.inactif {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .kri-metric {
+            text-align: center;
+            padding: 1rem;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border: 2px solid transparent;
+            margin-bottom: 1rem;
+        }
+        
+        .kri-metric .value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        
+        .kri-metric .label {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+        
+        .kri-metric.border-success { border-color: #28a745; }
+        .kri-metric.border-warning { border-color: #ffc107; }
+        .kri-metric.border-danger { border-color: #dc3545; }
+        
+        .tendance-hausse { color: #dc3545; }
+        .tendance-baisse { color: #28a745; }
+        .tendance-stable { color: #6c757d; }
+        
+        /* Styles pour l'évaluation en cours */
+        .evaluation-en-cours {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .validation-options {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .validation-option {
+            flex: 1;
+            text-align: center;
+            padding: 1rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .validation-option.selected {
+            border-color: var(--secondary-color);
+            background: rgba(52, 152, 219, 0.1);
+        }
+        
+        .validation-option i {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+        
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .evaluation-layout {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .fiche-sidebar {
+                width: 100%;
+                margin-top: 2rem;
+            }
+            
+            .tab-fiche {
+                font-size: 0.7rem;
+                padding: 0.75rem 0.25rem;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .tab-container {
+                flex-direction: column;
+            }
+            
+            .tab-nav {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #dee2e6;
+            }
+            
+            .phase-navigation .row {
+                flex-direction: column;
+            }
+            
+            .phase-item {
+                margin-bottom: 1rem;
+            }
+            
+            .validation-options {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4">
+        <!-- Header Section -->
+        <div class="evaluation-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="h2 mb-3">
+                        <i class="fas fa-chart-line me-3"></i>
+                        Évaluation Triphasée du Risque
+                    </h1>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span class="risk-badge">
+                            <i class="fas fa-hashtag me-2"></i>{{ risque.reference }}
+                        </span>
+                        <span class="risk-badge">
+                            <i class="fas fa-map me-2"></i>{{ risque.cartographie.nom }}
+                        </span>
+                        <span class="risk-badge">
+                            <i class="fas fa-tag me-2"></i>{{ risque.categorie }}
+                        </span>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="score-display">
+                        <div class="score-value">
+                            {% if evaluation_en_cours %}
+                                {% set impact_final = evaluation_en_cours.impact_conf if evaluation_en_cours.impact_conf and evaluation_en_cours.impact_conf > 0 else evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                {% set probabilite_final = evaluation_en_cours.probabilite_conf if evaluation_en_cours.probabilite_conf and evaluation_en_cours.probabilite_conf > 0 else evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                {{ impact_final * probabilite_final }}
+                            {% else %}
+                                0
+                            {% endif %}
+                        </div>
+                        <small>Score Actuel</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Risk Selector -->
+        <div class="risk-selector">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <label class="form-label fw-bold mb-3">
+                        <i class="fas fa-list-ul me-2"></i>
+                        Sélectionner un autre risque de la cartographie "{{ risque.cartographie.nom }}"
+                    </label>
+                    <select class="form-select" id="riskSelector" onchange="navigateToRisk(this.value)">
+                        <option value="">Choisir un risque...</option>
+                        {% for other_risk in risques_cartographie %}
+                            {% if not other_risk.is_archived %}
+                            <option value="{{ other_risk.id }}" {% if other_risk.id == risque.id %}selected{% endif %}>
+                                {{ other_risk.reference }} - {{ other_risk.intitule }}
+                                {% if other_risk.evaluations %}
+                                    {% set last_eval = other_risk.evaluations|sort(attribute='created_at', reverse=true)|first %}
+                                    - {{ last_eval.niveau_risque }} ({{ last_eval.score_risque }})
+                                {% else %}
+                                    - Non évalué
+                                {% endif %}
+                            </option>
+                            {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="d-flex gap-2 justify-content-end">
+                        <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" 
+                           class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Retour
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Phase Navigation -->
+        <div class="phase-navigation">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="phase-item {% if phase_actuelle == 'phase1' %}active{% elif phase_actuelle in ['phase2','phase3','termine'] %}completed{% endif %}" 
+                         data-phase="phase1">
+                        <i class="fas fa-clipboard-check fa-2x mb-2"></i>
+                        <h6>Phase 1</h6>
+                        <small>Pré-évaluation</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="phase-item {% if phase_actuelle == 'phase2' %}active{% elif phase_actuelle in ['phase3','termine'] %}completed{% endif %}" 
+                         data-phase="phase2">
+                        <i class="fas fa-check-circle fa-2x mb-2"></i>
+                        <h6>Phase 2</h6>
+                        <small>Validation</small>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="phase-item {% if phase_actuelle == 'phase3' %}active{% elif phase_actuelle == 'termine' %}completed{% endif %}" 
+                         data-phase="phase3">
+                        <i class="fas fa-flag-checkered fa-2x mb-2"></i>
+                        <h6>Phase 3</h6>
+                        <small>Confirmation</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content avec disposition côte à côte -->
+        <div class="evaluation-layout">
+            <!-- Colonne principale pour l'évaluation -->
+            <div class="evaluation-main">
+                <div class="tab-container">
+                    <div class="tab-nav">
+                        <div class="tab-item active" data-tab="evaluation">
+                            <i class="fas fa-clipboard-list me-2"></i>
+                            Évaluation
+                        </div>
+                        <div class="tab-item" data-tab="guide">
+                            <i class="fas fa-book me-2"></i>
+                            Guide d'Évaluation
+                        </div>
+                    </div>
+
+                    <div class="tab-content active" id="tab-evaluation">
+                        <form method="POST" action="{{ url_for('evaluer_risque_triphase', id=risque.id) }}">
+                            {{ form.hidden_tag() }}
+                            
+                            <!-- Phase 1: Pre-evaluation -->
+                            <div class="phase-content {% if phase_actuelle == 'phase1' %}active{% endif %}" id="phase1">
+                                <div class="row">
+                                    <div class="col-lg-8">
+                                        <div class="form-card">
+                                            <h4 class="mb-4">
+                                                <i class="fas fa-clipboard-check me-2"></i>
+                                                Phase 1 - Pré-évaluation
+                                            </h4>
+                                            
+                                            <div class="mb-4">
+                                                <label class="form-label fw-bold">Référent pré-évaluation</label>
+                                                {{ form.referent_pre_evaluation_id(class="form-select") }}
+                                            </div>
+
+                                            <!-- Impact Rating -->
+                                            <div class="rating-container">
+                                                <label class="form-label fw-bold mb-3">Impact</label>
+                                                <div class="rating-bar" id="impactBar">
+                                                    <div class="rating-option" data-value="1">1</div>
+                                                    <div class="rating-option" data-value="2">2</div>
+                                                    <div class="rating-option" data-value="3">3</div>
+                                                    <div class="rating-option" data-value="4">4</div>
+                                                    <div class="rating-option" data-value="5">5</div>
+                                                </div>
+                                                <div class="rating-labels">
+                                                    <div class="rating-label">Négligeable</div>
+                                                    <div class="rating-label">Mineur</div>
+                                                    <div class="rating-label">Modéré</div>
+                                                    <div class="rating-label">Important</div>
+                                                    <div class="rating-label">Critique</div>
+                                                </div>
+                                                {{ form.impact_pre(id="impactInput", class="d-none") }}
+                                            </div>
+
+                                            <!-- Probability Rating -->
+                                            <div class="rating-container">
+                                                <label class="form-label fw-bold mb-3">Probabilité</label>
+                                                <div class="rating-bar" id="probabilityBar">
+                                                    <div class="rating-option" data-value="1">1</div>
+                                                    <div class="rating-option" data-value="2">2</div>
+                                                    <div class="rating-option" data-value="3">3</div>
+                                                    <div class="rating-option" data-value="4">4</div>
+                                                    <div class="rating-option" data-value="5">5</div>
+                                                </div>
+                                                <div class="rating-labels">
+                                                    <div class="rating-label">Très rare</div>
+                                                    <div class="rating-label">Rare</div>
+                                                    <div class="rating-label">Possible</div>
+                                                    <div class="rating-label">Probable</div>
+                                                    <div class="rating-label">Très probable</div>
+                                                </div>
+                                                {{ form.probabilite_pre(id="probabilityInput", class="d-none") }}
+                                            </div>
+
+                                            <!-- Mastery Rating -->
+                                            <div class="rating-container">
+                                                <label class="form-label fw-bold mb-3">Niveau de Maîtrise</label>
+                                                <div class="rating-bar" id="masteryBar">
+                                                    <div class="rating-option" data-value="1">1</div>
+                                                    <div class="rating-option" data-value="2">2</div>
+                                                    <div class="rating-option" data-value="3">3</div>
+                                                    <div class="rating-option" data-value="4">4</div>
+                                                    <div class="rating-option" data-value="5">5</div>
+                                                </div>
+                                                <div class="rating-labels">
+                                                    <div class="rating-label">Insuffisant</div>
+                                                    <div class="rating-label">Partiel</div>
+                                                    <div class="rating-label">Adéquat</div>
+                                                    <div class="rating-label">Bon</div>
+                                                    <div class="rating-label">Excellent</div>
+                                                </div>
+                                                {{ form.niveau_maitrise_pre(id="masteryInput", class="d-none") }}
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Commentaire</label>
+                                                {{ form.commentaire_pre_evaluation(class="form-control", rows="4", placeholder="Observations, contexte, éléments particuliers...") }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-lg-4">
+                                        <!-- Mini Matrice de Risque -->
+                                        <div class="mini-matrix-container">
+                                            <h6 class="mb-3">
+                                                <i class="fas fa-table me-2"></i>
+                                                Matrice de Risque
+                                            </h6>
+                                            <table class="mini-matrix">
+                                                <thead>
+                                                    <tr>
+                                                        <th></th>
+                                                        <th>1</th>
+                                                        <th>2</th>
+                                                        <th>3</th>
+                                                        <th>4</th>
+                                                        <th>5</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <td class="side-header">5</td>
+                                                        <td class="risk-cell risk-faible" data-impact="1" data-probability="5">5</td>
+                                                        <td class="risk-cell risk-moyen" data-impact="2" data-probability="5">10</td>
+                                                        <td class="risk-cell risk-eleve" data-impact="3" data-probability="5">15</td>
+                                                        <td class="risk-cell risk-critique" data-impact="4" data-probability="5">20</td>
+                                                        <td class="risk-cell risk-critique" data-impact="5" data-probability="5">25</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="side-header">4</td>
+                                                        <td class="risk-cell risk-faible" data-impact="1" data-probability="4">4</td>
+                                                        <td class="risk-cell risk-moyen" data-impact="2" data-probability="4">8</td>
+                                                        <td class="risk-cell risk-eleve" data-impact="3" data-probability="4">12</td>
+                                                        <td class="risk-cell risk-eleve" data-impact="4" data-probability="4">16</td>
+                                                        <td class="risk-cell risk-critique" data-impact="5" data-probability="4">20</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="side-header">3</td>
+                                                        <td class="risk-cell risk-faible" data-impact="1" data-probability="3">3</td>
+                                                        <td class="risk-cell risk-faible" data-impact="2" data-probability="3">6</td>
+                                                        <td class="risk-cell risk-moyen" data-impact="3" data-probability="3">9</td>
+                                                        <td class="risk-cell risk-eleve" data-impact="4" data-probability="3">12</td>
+                                                        <td class="risk-cell risk-eleve" data-impact="5" data-probability="3">15</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="side-header">2</td>
+                                                        <td class="risk-cell risk-faible" data-impact="1" data-probability="2">2</td>
+                                                        <td class="risk-cell risk-faible" data-impact="2" data-probability="2">4</td>
+                                                        <td class="risk-cell risk-faible" data-impact="3" data-probability="2">6</td>
+                                                        <td class="risk-cell risk-moyen" data-impact="4" data-probability="2">8</td>
+                                                        <td class="risk-cell risk-moyen" data-impact="5" data-probability="2">10</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="side-header">1</td>
+                                                        <td class="risk-cell risk-faible" data-impact="1" data-probability="1">1</td>
+                                                        <td class="risk-cell risk-faible" data-impact="2" data-probability="1">2</td>
+                                                        <td class="risk-cell risk-faible" data-impact="3" data-probability="1">3</td>
+                                                        <td class="risk-cell risk-faible" data-impact="4" data-probability="1">4</td>
+                                                        <td class="risk-cell risk-faible" data-impact="5" data-probability="1">5</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td></td>
+                                                        <td class="side-header">1</td>
+                                                        <td class="side-header">2</td>
+                                                        <td class="side-header">3</td>
+                                                        <td class="side-header">4</td>
+                                                        <td class="side-header">5</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                            <div class="text-center mt-2">
+                                                <small class="text-muted">Probabilités ↓ | Impacts →</small>
+                                            </div>
+                                        </div>
+
+                                        <!-- Current Score -->
+                                        <div class="form-card text-center">
+                                            <h5 class="mb-3">Score Calculé</h5>
+                                            <div class="display-4 fw-bold text-primary mb-2" id="currentScore">0</div>
+                                            <div class="risk-level-badge mb-3" id="riskLevel">
+                                                <span class="badge bg-secondary">Non calculé</span>
+                                            </div>
+                                            <button type="submit" name="submit_phase1" value="true" class="btn-phase">
+                                                <i class="fas fa-save me-2"></i>
+                                                Enregistrer la Pré-évaluation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Phase 2: Validation -->
+                            <div class="phase-content {% if phase_actuelle == 'phase2' %}active{% endif %}" id="phase2">
+                                <div class="row">
+                                    <div class="col-lg-8">
+                                        <div class="form-card">
+                                            <h4 class="mb-4">
+                                                <i class="fas fa-check-circle me-2"></i>
+                                                Phase 2 - Validation
+                                            </h4>
+                                            
+                                            {% if evaluation_en_cours %}
+                                            <div class="evaluation-en-cours">
+                                                <h6><i class="fas fa-info-circle me-2"></i>Pré-évaluation enregistrée</h6>
+                                                <div class="row mt-2">
+                                                    <div class="col-md-4">
+                                                        <strong>Impact:</strong> {{ evaluation_en_cours.impact_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Probabilité:</strong> {{ evaluation_en_cours.probabilite_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Maîtrise:</strong> {{ evaluation_en_cours.niveau_maitrise_pre }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+
+                                            <div class="row g-3">
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Statut de validation</label>
+                                                    <div class="validation-options">
+                                                        <div class="validation-option" data-value="valide">
+                                                            <i class="fas fa-check-circle text-success"></i>
+                                                            <div>Valider</div>
+                                                            <small class="text-muted">Accepter sans modification</small>
+                                                        </div>
+                                                        <div class="validation-option" data-value="a_reviser">
+                                                            <i class="fas fa-redo-alt text-warning"></i>
+                                                            <div>Rejeter et modifier</div>
+                                                            <small class="text-muted">Ajuster les valeurs</small>
+                                                        </div>
+                                                        <div class="validation-option" data-value="en_attente">
+                                                            <i class="fas fa-clock text-info"></i>
+                                                            <div>En attente</div>
+                                                            <small class="text-muted">Report de la décision</small>
+                                                        </div>
+                                                    </div>
+                                                    {{ form.statut_validation(id="statutValidationInput", class="d-none") }}
+                                                </div>
+                                                
+                                                <div class="col-12" id="ajustementsSection">
+                                                    <h6 class="fw-bold mb-3">Ajustements de validation (optionnel)</h6>
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">Impact ajusté</label>
+                                                            {{ form.impact_val(class="form-select") }}
+                                                            <small class="text-muted">0 = Conserver la valeur précédente</small>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">Probabilité ajustée</label>
+                                                            {{ form.probabilite_val(class="form-select") }}
+                                                            <small class="text-muted">0 = Conserver la valeur précédente</small>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">Niveau de maîtrise ajusté</label>
+                                                            {{ form.niveau_maitrise_val(class="form-select") }}
+                                                            <small class="text-muted">0 = Conserver la valeur précédente</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Commentaire de validation</label>
+                                                    {{ form.commentaire_validation(class="form-control", rows="4", placeholder="Justification de la validation, ajustements...") }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-lg-4">
+                                        <div class="form-card text-center">
+                                            <h5 class="mb-3">Score Final</h5>
+                                            <div class="display-4 fw-bold text-primary mb-2" id="finalScore">
+                                                {% if evaluation_en_cours %}
+                                                    {% set impact_final = evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                                    {% set probabilite_final = evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                                    {{ impact_final * probabilite_final }}
+                                                {% else %}
+                                                    0
+                                                {% endif %}
+                                            </div>
+                                            <div class="risk-level-badge mb-3">
+                                                {% if evaluation_en_cours %}
+                                                    {% set impact_final = evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                                    {% set probabilite_final = evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                                    {% set score_final = impact_final * probabilite_final %}
+                                                    {% set niveau_risque_final, couleur_risque = calculer_niveau_risque(impact_final, probabilite_final) %}
+                                                    {% set niveau_couleur = 'bg-success' if niveau_risque_final == 'Faible' else 'bg-warning' if niveau_risque_final == 'Moyen' else 'bg-danger' if niveau_risque_final == 'Élevé' else 'bg-dark' %}
+                                                    <span class="badge {{ niveau_couleur }}">{{ niveau_risque_final }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">Non calculé</span>
+                                                {% endif %}
+                                            </div>
+                                            <button type="submit" name="submit_phase2" value="true" class="btn-phase">
+                                                <i class="fas fa-check-circle me-2"></i>
+                                                Valider l'Évaluation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Phase 3: Confirmation -->
+                            <div class="phase-content {% if phase_actuelle == 'phase3' %}active{% endif %}" id="phase3">
+                                <div class="row">
+                                    <div class="col-lg-8">
+                                        <div class="form-card">
+                                            <h4 class="mb-4">
+                                                <i class="fas fa-flag-checkered me-2"></i>
+                                                Phase 3 - Confirmation Finale
+                                            </h4>
+                                            
+                                            {% if evaluation_en_cours and evaluation_en_cours.date_validation %}
+                                            <div class="evaluation-en-cours">
+                                                <h6><i class="fas fa-check-double me-2"></i>Évaluation Validée</h6>
+                                                <div class="row mt-2">
+                                                    <div class="col-md-4">
+                                                        <strong>Impact:</strong> {{ evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Probabilité:</strong> {{ evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Maîtrise:</strong> {{ evaluation_en_cours.niveau_maitrise_val or evaluation_en_cours.niveau_maitrise_pre }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+
+                                            <div class="row g-3">
+                                                <div class="col-12">
+                                                    <h6 class="fw-bold mb-3">Ajustements finaux (optionnel)</h6>
+                                                    <div class="row">
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">Impact final</label>
+                                                            {{ form.impact_conf(class="form-select") }}
+                                                            <small class="text-muted">0 = Conserver la valeur validée</small>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">Probabilité finale</label>
+                                                            {{ form.probabilite_conf(class="form-select") }}
+                                                            <small class="text-muted">0 = Conserver la valeur validée</small>
+                                                        </div>
+                                                        <div class="col-md-6">
+                                                            <label class="form-label">Niveau de maîtrise final</label>
+                                                            {{ form.niveau_maitrise_conf(class="form-select") }}
+                                                            <small class="text-muted">0 = Conserver la valeur validée</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Commentaire final</label>
+                                                    {{ form.commentaire_confirmation(class="form-control", rows="3", placeholder="Observations finales, recommandations...") }}
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Nom de la campagne</label>
+                                                    {{ form.campagne_nom(class="form-control", placeholder="Ex: Campagne d'évaluation Q1 2024") }}
+                                                </div>
+                                                
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Date début</label>
+                                                    {{ form.campagne_date_debut(class="form-control", type="date") }}
+                                                </div>
+                                                
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Date fin</label>
+                                                    {{ form.campagne_date_fin(class="form-control", type="date") }}
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Objectif campagne</label>
+                                                    {{ form.campagne_objectif(class="form-control", rows="3", placeholder="Objectifs spécifiques de cette campagne d'évaluation...") }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-lg-4">
+                                        <div class="form-card text-center">
+                                            <h5 class="mb-3">Score Confirmé</h5>
+                                            <div class="display-4 fw-bold text-primary mb-2" id="confirmedScore">
+                                                {% if evaluation_en_cours %}
+                                                    {% set impact_final = evaluation_en_cours.impact_conf if evaluation_en_cours.impact_conf and evaluation_en_cours.impact_conf > 0 else evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                                    {% set probabilite_final = evaluation_en_cours.probabilite_conf if evaluation_en_cours.probabilite_conf and evaluation_en_cours.probabilite_conf > 0 else evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                                    {{ impact_final * probabilite_final }}
+                                                {% else %}
+                                                    0
+                                                {% endif %}
+                                            </div>
+                                            <div class="risk-level-badge mb-3">
+                                                {% if evaluation_en_cours %}
+                                                    {% set impact_final = evaluation_en_cours.impact_conf if evaluation_en_cours.impact_conf and evaluation_en_cours.impact_conf > 0 else evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                                    {% set probabilite_final = evaluation_en_cours.probabilite_conf if evaluation_en_cours.probabilite_conf and evaluation_en_cours.probabilite_conf > 0 else evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                                    {% set score_final = impact_final * probabilite_final %}
+                                                    {% set niveau_risque_final, couleur_risque = calculer_niveau_risque(impact_final, probabilite_final) %}
+                                                    {% set niveau_couleur = 'bg-success' if niveau_risque_final == 'Faible' else 'bg-warning' if niveau_risque_final == 'Moyen' else 'bg-danger' if niveau_risque_final == 'Élevé' else 'bg-dark' %}
+                                                    <span class="badge {{ niveau_couleur }}">{{ niveau_risque_final }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">Non calculé</span>
+                                                {% endif %}
+                                            </div>
+                                            <button type="submit" name="submit_phase3" value="true" class="btn-phase">
+                                                <i class="fas fa-flag-checkered me-2"></i>
+                                                Confirmer l'Évaluation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Completion Section -->
+                        {% if phase_actuelle == 'termine' and evaluation_en_cours %}
+                        <div class="phase-content active" id="phaseComplete">
+                            <div class="completion-section">
+                                <i class="fas fa-trophy fa-4x mb-4 text-success"></i>
+                                <h2 class="fw-bold mb-3">Évaluation Terminée !</h2>
+                                <p class="lead mb-4">L'évaluation du risque a été complétée avec succès.</p>
+                                
+                                <div class="row justify-content-center mb-4">
+                                    <div class="col-md-8">
+                                        <div class="card">
+                                            <div class="card-body">
+                                                <h5 class="card-title mb-4">
+                                                    <i class="fas fa-chart-pie me-2"></i>
+                                                    Résultat Final
+                                                </h5>
+                                                
+                                                <!-- CALCUL CORRECT DES VALEURS FINALES -->
+                                                {% set impact_final = evaluation_en_cours.impact_conf if evaluation_en_cours.impact_conf and evaluation_en_cours.impact_conf > 0 else evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                                
+                                                {% set probabilite_final = evaluation_en_cours.probabilite_conf if evaluation_en_cours.probabilite_conf and evaluation_en_cours.probabilite_conf > 0 else evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                                
+                                                {% set score_final = impact_final * probabilite_final %}
+                                                
+                                                <div class="row text-center">
+                                                    <div class="col-4">
+                                                        <div class="h3 text-primary fw-bold">
+                                                            {{ impact_final }}
+                                                        </div>
+                                                        <small>Impact</small>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="h3 text-warning fw-bold">
+                                                            {{ probabilite_final }}
+                                                        </div>
+                                                        <small>Probabilité</small>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="h3 text-success fw-bold">
+                                                            {{ score_final }}
+                                                        </div>
+                                                        <small>Score</small>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Affichage du niveau de risque calculé -->
+                                                <div class="text-center mt-3">
+                                                    {% set niveau_risque_final, couleur_risque = calculer_niveau_risque(impact_final, probabilite_final) %}
+                                                    {% set niveau_couleur = 'bg-success' if niveau_risque_final == 'Faible' else 'bg-warning' if niveau_risque_final == 'Moyen' else 'bg-danger' if niveau_risque_final == 'Élevé' else 'bg-dark' %}
+                                                    <span class="badge {{ niveau_couleur }} fs-6 p-2">
+                                                        {{ niveau_risque_final }}
+                                                    </span>
+                                                    <small class="d-block text-muted mt-1">
+                                                        Impact: {{ get_niveau_impact(impact_final) }} | 
+                                                        Probabilité: {{ get_niveau_probabilite(probabilite_final) }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Informations détaillées sur les phases -->
+                                <div class="row justify-content-center mt-4">
+                                    <div class="col-md-10">
+                                        <div class="card">
+                                            <div class="card-header">
+                                                <h6 class="mb-0">Détail des évaluations par phase</h6>
+                                            </div>
+                                            <div class="card-body">
+                                                <div class="row text-center">
+                                                    <!-- Phase 1 -->
+                                                    <div class="col-md-4">
+                                                        <h6>Phase 1 - Pré-évaluation</h6>
+                                                        <div class="small">
+                                                            Impact: {{ evaluation_en_cours.impact_pre }}<br>
+                                                            Probabilité: {{ evaluation_en_cours.probabilite_pre }}<br>
+                                                            Score: {{ evaluation_en_cours.impact_pre * evaluation_en_cours.probabilite_pre }}
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Phase 2 -->
+                                                    <div class="col-md-4">
+                                                        <h6>Phase 2 - Validation</h6>
+                                                        <div class="small">
+                                                            Impact: {{ evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre }}<br>
+                                                            Probabilité: {{ evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre }}<br>
+                                                            Score: {{ (evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre) * (evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre) }}
+                                                        </div>
+                                                    </div>
+                                                    
+                                                    <!-- Phase 3 -->
+                                                    <div class="col-md-4">
+                                                        <h6>Phase 3 - Confirmation</h6>
+                                                        <div class="small">
+                                                            Impact: {{ impact_final }}<br>
+                                                            Probabilité: {{ probabilite_final }}<br>
+                                                            Score: {{ score_final }}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-flex gap-3 justify-content-center mt-4">
+                                    <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-outline-secondary">
+                                        <i class="fas fa-file-alt me-2"></i>
+                                        Détail du Risque
+                                    </a>
+                                    <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" class="btn btn-primary">
+                                        <i class="fas fa-map me-2"></i>
+                                        Retour Cartographie
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Guide Tab -->
+                    <div class="tab-content" id="tab-guide">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="form-card">
+                                    <h4 class="mb-4">
+                                        <i class="fas fa-book me-2"></i>
+                                        Guide d'Évaluation des Risques
+                                    </h4>
+                                    
+                                    <div class="row">
+                                        <div class="col-md-4 mb-4">
+                                            <h5 class="text-primary mb-3">
+                                                <i class="fas fa-bullseye me-2"></i>
+                                                Échelle d'Impact
+                                            </h5>
+                                            <div class="guide-item">
+                                                <strong>1 - Négligeable</strong>
+                                                <p class="small text-muted mb-2">Impact minime sur les objectifs, pertes < 1% du budget</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>2 - Mineur</strong>
+                                                <p class="small text-muted mb-2">Impact limité, pertes 1-5%, délais mineurs</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>3 - Modéré</strong>
+                                                <p class="small text-muted mb-2">Impact significatif, pertes 5-15%, retards importants</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>4 - Important</strong>
+                                                <p class="small text-muted mb-2">Impact majeur, pertes 15-30%, arrêt temporaire</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>5 - Critique</strong>
+                                                <p class="small text-muted mb-2">Impact catastrophique, pertes > 30%, arrêt prolongé</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-4 mb-4">
+                                            <h5 class="text-warning mb-3">
+                                                <i class="fas fa-chart-line me-2"></i>
+                                                Échelle de Probabilité
+                                            </h5>
+                                            <div class="guide-item">
+                                                <strong>1 - Très rare</strong>
+                                                <p class="small text-muted mb-2">Moins d'une fois par an, événement exceptionnel</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>2 - Rare</strong>
+                                                <p class="small text-muted mb-2">Une fois par an, événement peu fréquent</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>3 - Possible</strong>
+                                                <p class="small text-muted mb-2">Plusieurs fois par an, événement occasionnel</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>4 - Probable</strong>
+                                                <p class="small text-muted mb-2">Une fois par mois, événement régulier</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>5 - Très probable</strong>
+                                                <p class="small text-muted mb-2">Une fois par semaine ou plus, événement fréquent</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-4 mb-4">
+                                            <h5 class="text-info mb-3">
+                                                <i class="fas fa-shield-alt me-2"></i>
+                                                Échelle de Maîtrise
+                                            </h5>
+                                            <div class="guide-item">
+                                                <strong>1 - Insuffisant</strong>
+                                                <p class="small text-muted mb-2">Contrôles inexistants ou totalement inefficaces</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>2 - Partiel</strong>
+                                                <p class="small text-muted mb-2">Contrôles basiques, couverture limitée</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>3 - Adéquat</strong>
+                                                <p class="small text-muted mb-2">Contrôles standard, couverture acceptable</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>4 - Bon</strong>
+                                                <p class="small text-muted mb-2">Contrôles robustes, couverture étendue</p>
+                                            </div>
+                                            <div class="guide-item">
+                                                <strong>5 - Excellent</strong>
+                                                <p class="small text-muted mb-2">Contrôles optimisés, couverture complète</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar Fiche du Risque avec Onglets -->
+            <div class="fiche-sidebar">
+                <div class="fiche-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-file-alt me-2"></i>
+                        Fiche du Risque
+                    </h4>
+                    <p class="mb-0 mt-1 opacity-75">{{ risque.reference }}</p>
+                </div>
+                
+                <!-- Navigation par onglets -->
+                <div class="fiche-tabs">
+                    <div class="tab-nav-fiche">
+                        <button class="tab-fiche active" data-tab="info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            Informations
+                        </button>
+                        <button class="tab-fiche" data-tab="kri">
+                            <i class="fas fa-chart-line me-2"></i>
+                            Indicateurs KRI
+                        </button>
+                        <button class="tab-fiche" data-tab="historique">
+                            <i class="fas fa-history me-2"></i>
+                            Historique
+                        </button>
+                    </div>
+                    
+                    <div class="tab-content-fiche">
+                        <!-- Onglet Informations -->
+                        <div class="tab-pane-fiche active" id="tab-info">
+                            <div class="fiche-content">
+                                <!-- Informations générales -->
+                                <div class="fiche-section">
+                                    <h5>
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Informations Générales
+                                    </h5>
+                                    <div class="mb-3">
+                                        <strong>Référence:</strong><br>
+                                        <span class="text-primary">{{ risque.reference }}</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Intitulé:</strong><br>
+                                        {{ risque.intitule }}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Catégorie:</strong><br>
+                                        <span class="badge bg-secondary">{{ risque.categorie or 'Non classé' }}</span>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Type de risque:</strong><br>
+                                        {{ risque.type_risque or 'Non spécifié' }}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Processus concerné:</strong><br>
+                                        {{ risque.processus_concerne or 'Non spécifié' }}
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Cartographie:</strong><br>
+                                        {{ risque.cartographie.nom }}
+                                    </div>
+                                </div>
+                                
+                                <!-- Description et analyse -->
+                                <div class="fiche-section">
+                                    <h5>
+                                        <i class="fas fa-search me-2"></i>
+                                        Analyse du Risque
+                                    </h5>
+                                    <div class="mb-3">
+                                        <strong>Description:</strong><br>
+                                        <p class="mt-1">{{ risque.description or 'Non renseignée' }}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Cause racine:</strong><br>
+                                        <p class="mt-1">{{ risque.cause_racine or 'Non renseignée' }}</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <strong>Conséquences:</strong><br>
+                                        <p class="mt-1">{{ risque.consequences or 'Non renseignées' }}</p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Évaluation en cours -->
+                                <div class="fiche-section">
+                                    <h5>
+                                        <i class="fas fa-chart-bar me-2"></i>
+                                        Évaluation en Cours
+                                    </h5>
+                                    {% if evaluation_en_cours %}
+                                    <div class="row text-center">
+                                        <div class="col-4 mb-3">
+                                            <div class="card border-primary">
+                                                <div class="card-body py-2">
+                                                    <strong class="d-block">Impact</strong>
+                                                    <div class="h4 text-primary fw-bold">
+                                                        {% set impact_final = evaluation_en_cours.impact_conf if evaluation_en_cours.impact_conf and evaluation_en_cours.impact_conf > 0 else evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                                        {{ impact_final }}
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        {{ get_niveau_impact(impact_final) if impact_final else 'Non évalué' }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-4 mb-3">
+                                            <div class="card border-warning">
+                                                <div class="card-body py-2">
+                                                    <strong class="d-block">Probabilité</strong>
+                                                    <div class="h4 text-warning fw-bold">
+                                                        {% set probabilite_final = evaluation_en_cours.probabilite_conf if evaluation_en_cours.probabilite_conf and evaluation_en_cours.probabilite_conf > 0 else evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                                        {{ probabilite_final }}
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        {{ get_niveau_probabilite(probabilite_final) if probabilite_final else 'Non évalué' }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-4 mb-3">
+                                            <div class="card border-info">
+                                                <div class="card-body py-2">
+                                                    <strong class="d-block">Maîtrise</strong>
+                                                    <div class="h4 text-info fw-bold">
+                                                        {% set maitrise_final = evaluation_en_cours.niveau_maitrise_conf if evaluation_en_cours.niveau_maitrise_conf and evaluation_en_cours.niveau_maitrise_conf > 0 else evaluation_en_cours.niveau_maitrise_val if evaluation_en_cours.niveau_maitrise_val and evaluation_en_cours.niveau_maitrise_val > 0 else evaluation_en_cours.niveau_maitrise_pre %}
+                                                        {{ maitrise_final }}
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        {{ get_niveau_maitrise(maitrise_final) if maitrise_final else 'Non évalué' }}
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="text-center mt-2">
+                                        {% set impact_final = evaluation_en_cours.impact_conf if evaluation_en_cours.impact_conf and evaluation_en_cours.impact_conf > 0 else evaluation_en_cours.impact_val if evaluation_en_cours.impact_val and evaluation_en_cours.impact_val > 0 else evaluation_en_cours.impact_pre %}
+                                        {% set probabilite_final = evaluation_en_cours.probabilite_conf if evaluation_en_cours.probabilite_conf and evaluation_en_cours.probabilite_conf > 0 else evaluation_en_cours.probabilite_val if evaluation_en_cours.probabilite_val and evaluation_en_cours.probabilite_val > 0 else evaluation_en_cours.probabilite_pre %}
+                                        {% set score_final = impact_final * probabilite_final %}
+                                        {% set niveau_risque_final, couleur_risque = calculer_niveau_risque(impact_final, probabilite_final) %}
+                                        {% set niveau_couleur = 'bg-success' if niveau_risque_final == 'Faible' else 'bg-warning' if niveau_risque_final == 'Moyen' else 'bg-danger' if niveau_risque_final == 'Élevé' else 'bg-dark' %}
+                                        
+                                        <div class="h5 mb-1">Score: {{ score_final }}</div>
+                                        <span class="badge {{ niveau_couleur }} fs-6">{{ niveau_risque_final }}</span>
+                                    </div>
+                                    {% else %}
+                                    <div class="alert alert-info text-center">
+                                        <i class="fas fa-info-circle me-2"></i>
+                                        Aucune évaluation en cours pour ce risque.
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Onglet KRI -->
+                        <div class="tab-pane-fiche" id="tab-kri">
+                            <div class="fiche-content">
+                                <div class="fiche-section">
+                                    <h5>
+                                        <i class="fas fa-chart-line me-2"></i>
+                                        Indicateurs de Risque Clés (KRI)
+                                    </h5>
+                                    
+                                    <div id="kri-content">
+                                        <!-- Contenu chargé dynamiquement -->
+                                        <div class="text-center py-4">
+                                            <div class="spinner-border text-primary" role="status">
+                                                <span class="visually-hidden">Chargement...</span>
+                                            </div>
+                                            <p class="mt-2">Chargement des indicateurs KRI...</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Actions KRI -->
+                                    <div class="mt-4 border-top pt-3">
+                                        <div class="d-grid gap-2">
+                                            {% if kri %}
+                                            <a href="{{ url_for('liste_kri') }}?risque_id={{ risque.id }}" 
+                                               class="btn btn-outline-primary btn-sm">
+                                                <i class="fas fa-edit me-2"></i>
+                                                Modifier le KRI
+                                            </a>
+                                            {% else %}
+                                            <a href="{{ url_for('nouveau_kri', risque_id=risque.id) }}" 
+                                               class="btn btn-primary btn-sm">
+                                                <i class="fas fa-plus me-2"></i>
+                                                Créer un KRI
+                                            </a>
+                                            {% endif %}
+                                            <a href="{{ url_for('liste_kri') }}" class="btn btn-outline-secondary btn-sm">
+                                                <i class="fas fa-list me-2"></i>
+                                                Voir tous les KRI
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Onglet Historique -->
+                        <div class="tab-pane-fiche" id="tab-historique">
+                            <div class="fiche-content">
+                                <!-- Historique des évaluations -->
+                                {% if risque.evaluations %}
+                                <div class="fiche-section">
+                                    <h5>
+                                        <i class="fas fa-history me-2"></i>
+                                        Historique des Évaluations
+                                    </h5>
+                                    <div class="list-group">
+                                        {% for eval in risque.evaluations|sort(attribute='created_at', reverse=true) %}
+                                        <div class="list-group-item">
+                                            <div class="d-flex w-100 justify-content-between">
+                                                <small class="text-muted">{{ eval.created_at.strftime('%d/%m/%Y') }}</small>
+                                                <span class="badge {% if eval.niveau_risque == 'Faible' %}bg-success{% elif eval.niveau_risque == 'Moyen' %}bg-warning{% elif eval.niveau_risque == 'Élevé' %}bg-danger{% else %}bg-dark{% endif %}">
+                                                    {{ eval.score_risque }}
+                                                </span>
+                                            </div>
+                                            <p class="mb-1 small">{{ eval.niveau_risque }}</p>
+                                            {% if eval.commentaire_pre_evaluation %}
+                                            <p class="mb-0 small text-muted">{{ eval.commentaire_pre_evaluation[:100] }}{% if eval.commentaire_pre_evaluation|length > 100 %}...{% endif %}</p>
+                                            {% endif %}
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                {% else %}
+                                <div class="alert alert-info text-center">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    Aucun historique d'évaluation pour ce risque.
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize ratings from form values
+            initializeRatings();
+            
+            // Phase navigation
+            document.querySelectorAll('.phase-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const phaseId = this.getAttribute('data-phase');
+                    showPhase(phaseId);
+                });
+            });
+
+            // Tab navigation
+            document.querySelectorAll('.tab-item').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    showTab(tabId);
+                });
+            });
+
+            // Rating bar functionality
+            initializeRatingBars();
+
+            // Matrix cell clicks
+            initializeMatrix();
+
+            // Validation options
+            initializeValidationOptions();
+
+            // Fiche tabs
+            initializeFicheTabs();
+
+            // Load KRI data
+            loadKriData();
+
+            // Auto-sync KRI data every 30 seconds
+            setInterval(loadKriData, 30000);
+
+            function initializeRatings() {
+                // Set initial values from form
+                const impactValue = document.getElementById('impactInput').value;
+                const probabilityValue = document.getElementById('probabilityInput').value;
+                const masteryValue = document.getElementById('masteryInput').value;
+
+                if (impactValue) {
+                    selectRatingOption('impactBar', impactValue);
+                }
+                if (probabilityValue) {
+                    selectRatingOption('probabilityBar', probabilityValue);
+                }
+                if (masteryValue) {
+                    selectRatingOption('masteryBar', masteryValue);
+                }
+
+                updateScore();
+            }
+
+            function initializeRatingBars() {
+                document.querySelectorAll('.rating-bar').forEach(bar => {
+                    bar.querySelectorAll('.rating-option').forEach(option => {
+                        option.addEventListener('click', function() {
+                            const barId = this.parentElement.id;
+                            const value = this.getAttribute('data-value');
+                            
+                            selectRatingOption(barId, value);
+                            updateScore();
+                            
+                            // If this is impact or probability, update matrix
+                            if (barId === 'impactBar' || barId === 'probabilityBar') {
+                                updateMatrix();
+                            }
+                        });
+                    });
+                });
+            }
+
+            function selectRatingOption(barId, value) {
+                const bar = document.getElementById(barId);
+                bar.querySelectorAll('.rating-option').forEach(option => {
+                    option.classList.remove('selected');
+                    if (option.getAttribute('data-value') === value) {
+                        option.classList.add('selected');
+                    }
+                });
+
+                // Update hidden input
+                const inputId = barId.replace('Bar', 'Input');
+                document.getElementById(inputId).value = value;
+            }
+
+            function initializeMatrix() {
+                document.querySelectorAll('.risk-cell').forEach(cell => {
+                    cell.addEventListener('click', function() {
+                        const impact = this.getAttribute('data-impact');
+                        const probability = this.getAttribute('data-probability');
+                        
+                        // Update rating bars
+                        selectRatingOption('impactBar', impact);
+                        selectRatingOption('probabilityBar', probability);
+                        
+                        // Update hidden inputs
+                        document.getElementById('impactInput').value = impact;
+                        document.getElementById('probabilityInput').value = probability;
+                        
+                        updateScore();
+                        updateMatrix();
+                    });
+                });
+            }
+
+            function updateMatrix() {
+                const impact = document.getElementById('impactInput').value;
+                const probability = document.getElementById('probabilityInput').value;
+                
+                // Remove active class from all cells
+                document.querySelectorAll('.risk-cell').forEach(cell => {
+                    cell.classList.remove('active');
+                });
+                
+                // Add active class to current cell
+                if (impact && probability) {
+                    const activeCell = document.querySelector(`.risk-cell[data-impact="${impact}"][data-probability="${probability}"]`);
+                    if (activeCell) {
+                        activeCell.classList.add('active');
+                    }
+                }
+            }
+
+            function calculerScoreFinal() {
+                // Récupérer les valeurs des phases
+                const impactPre = parseInt(document.getElementById('impactInput').value) || 0;
+                const probabilitePre = parseInt(document.getElementById('probabilityInput').value) || 0;
+                
+                // Pour la phase 2
+                const impactVal = parseInt(document.querySelector('select[name="impact_val"]')?.value) || 0;
+                const probabiliteVal = parseInt(document.querySelector('select[name="probabilite_val"]')?.value) || 0;
+                
+                // Pour la phase 3
+                const impactConf = parseInt(document.querySelector('select[name="impact_conf"]')?.value) || 0;
+                const probabiliteConf = parseInt(document.querySelector('select[name="probabilite_conf"]')?.value) || 0;
+                
+                // Calculer les scores selon la phase
+                let impactFinal, probabiliteFinal;
+                
+                if (impactConf > 0 || probabiliteConf > 0) {
+                    // Phase 3 - Utiliser les valeurs de confirmation
+                    impactFinal = impactConf > 0 ? impactConf : (impactVal > 0 ? impactVal : impactPre);
+                    probabiliteFinal = probabiliteConf > 0 ? probabiliteConf : (probabiliteVal > 0 ? probabiliteVal : probabilitePre);
+                } else if (impactVal > 0 || probabiliteVal > 0) {
+                    // Phase 2 - Utiliser les valeurs de validation
+                    impactFinal = impactVal > 0 ? impactVal : impactPre;
+                    probabiliteFinal = probabiliteVal > 0 ? probabiliteVal : probabilitePre;
+                } else {
+                    // Phase 1 - Utiliser les valeurs de pré-évaluation
+                    impactFinal = impactPre;
+                    probabiliteFinal = probabilitePre;
+                }
+                
+                return impactFinal * probabiliteFinal;
+            }
+
+            function updateScore() {
+                const score = calculerScoreFinal();
+                
+                document.getElementById('currentScore').textContent = score;
+                document.getElementById('finalScore').textContent = score;
+                document.getElementById('confirmedScore').textContent = score;
+                
+                // Update risk level
+                const riskLevel = document.getElementById('riskLevel');
+                let levelText = 'Non calculé';
+                let levelClass = 'bg-secondary';
+                
+                if (score > 0) {
+                    if (score <= 4) {
+                        levelText = 'Faible';
+                        levelClass = 'bg-success';
+                    } else if (score <= 10) {
+                        levelText = 'Moyen';
+                        levelClass = 'bg-warning';
+                    } else if (score <= 16) {
+                        levelText = 'Élevé';
+                        levelClass = 'bg-danger';
+                    } else {
+                        levelText = 'Critique';
+                        levelClass = 'bg-dark';
+                    }
+                }
+                
+                riskLevel.innerHTML = `<span class="badge ${levelClass}">${levelText}</span>`;
+            }
+
+            function initializeValidationOptions() {
+                const options = document.querySelectorAll('.validation-option');
+                const input = document.getElementById('statutValidationInput');
+                const ajustementsSection = document.getElementById('ajustementsSection');
+                
+                options.forEach(option => {
+                    option.addEventListener('click', function() {
+                        // Remove selected class from all options
+                        options.forEach(opt => opt.classList.remove('selected'));
+                        
+                        // Add selected class to clicked option
+                        this.classList.add('selected');
+                        
+                        // Update hidden input
+                        const value = this.getAttribute('data-value');
+                        input.value = value;
+                        
+                        // Show/hide adjustments section
+                        if (value === 'a_reviser') {
+                            ajustementsSection.style.display = 'block';
+                        } else {
+                            ajustementsSection.style.display = 'none';
+                        }
+                    });
+                });
+                
+                // Set initial state
+                if (input.value) {
+                    const initialOption = document.querySelector(`.validation-option[data-value="${input.value}"]`);
+                    if (initialOption) {
+                        initialOption.classList.add('selected');
+                        if (input.value === 'a_reviser') {
+                            ajustementsSection.style.display = 'block';
+                        }
+                    }
+                }
+            }
+
+            function initializeFicheTabs() {
+                document.querySelectorAll('.tab-fiche').forEach(tab => {
+                    tab.addEventListener('click', function() {
+                        const tabId = this.getAttribute('data-tab');
+                        showFicheTab(tabId);
+                    });
+                });
+            }
+
+            function showFicheTab(tabId) {
+                // Désactiver tous les onglets
+                document.querySelectorAll('.tab-fiche').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Cacher tous les contenus
+                document.querySelectorAll('.tab-pane-fiche').forEach(pane => {
+                    pane.classList.remove('active');
+                });
+                
+                // Activer l'onglet sélectionné
+                const activeTab = document.querySelector(`.tab-fiche[data-tab="${tabId}"]`);
+                if (activeTab) {
+                    activeTab.classList.add('active');
+                }
+                
+                // Afficher le contenu correspondant
+                const activePane = document.getElementById(`tab-${tabId}`);
+                if (activePane) {
+                    activePane.classList.add('active');
+                }
+
+                // Recharger les données KRI si on passe sur l'onglet KRI
+                if (tabId === 'kri') {
+                    loadKriData();
+                }
+            }
+
+            function loadKriData() {
+                const risqueId = {{ risque.id }};
+                const kriContent = document.getElementById('kri-content');
+                
+                if (!kriContent) return;
+
+                fetch(`/api/risque/${risqueId}/kri`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            kriContent.innerHTML = formatKriContent(data.kri);
+                        } else {
+                            kriContent.innerHTML = `
+                                <div class="alert alert-danger">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    Erreur lors du chargement des données KRI: ${data.error}
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        kriContent.innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Erreur de connexion: ${error.message}
+                            </div>
+                        `;
+                    });
+            }
+
+            function formatKriContent(kriData) {
+                if (!kriData.existe) {
+                    return `
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle me-2"></i>
+                            ${kriData.message}
+                        </div>
+                        <div class="text-center py-3">
+                            <p class="text-muted">Aucun indicateur KRI n'est associé à ce risque pour le moment.</p>
+                        </div>
+                    `;
+                }
+
+                const tendanceIcon = getTendanceIcon(kriData.tendance);
+                const statusClass = kriData.est_actif ? 'actif' : 'inactif';
+                const statusText = kriData.est_actif ? 'Actif' : 'Inactif';
+
+                let derniereMesureHtml = '';
+                if (kriData.derniere_mesure && kriData.derniere_mesure.valeur !== null) {
+                    const dateMesure = new Date(kriData.derniere_mesure.date_mesure).toLocaleDateString('fr-FR');
+                    const alertClass = getAlertClass(kriData.derniere_mesure.valeur, kriData.seuil_alerte, kriData.seuil_critique);
+                    
+                    derniereMesureHtml = `
+                        <div class="kri-metric ${alertClass}">
+                            <div class="value">${kriData.derniere_mesure.valeur} ${kriData.unite_mesure || ''}</div>
+                            <div class="label">Dernière mesure</div>
+                            <small class="text-muted">${dateMesure}</small>
+                            ${kriData.derniere_mesure.commentaire ? `
+                                <div class="mt-2 small">${kriData.derniere_mesure.commentaire}</div>
+                            ` : ''}
+                        </div>
+                    `;
+                } else {
+                    derniereMesureHtml = `
+                        <div class="alert alert-warning text-center">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Aucune mesure disponible
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="kri-card">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <h6 class="mb-0">${kriData.nom}</h6>
+                            <span class="kri-status ${statusClass}">${statusText}</span>
+                        </div>
+                        
+                        ${kriData.description ? `
+                            <p class="small text-muted mb-3">${kriData.description}</p>
+                        ` : ''}
+                        
+                        ${derniereMesureHtml}
+                        
+                        <div class="row mt-3">
+                            <div class="col-6">
+                                <small class="text-muted d-block">Seuil d'alerte</small>
+                                <strong>${kriData.seuil_alerte || 'Non défini'}</strong>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted d-block">Seuil critique</small>
+                                <strong>${kriData.seuil_critique || 'Non défini'}</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="row mt-2">
+                            <div class="col-6">
+                                <small class="text-muted d-block">Fréquence</small>
+                                <strong>${kriData.frequence_mesure || 'Non définie'}</strong>
+                            </div>
+                            <div class="col-6">
+                                <small class="text-muted d-block">Tendance</small>
+                                <strong class="tendance-${kriData.tendance}">
+                                    ${tendanceIcon} ${kriData.tendance}
+                                </strong>
+                            </div>
+                        </div>
+                        
+                        ${kriData.responsable_mesure ? `
+                            <div class="mt-2">
+                                <small class="text-muted d-block">Responsable</small>
+                                <strong>${kriData.responsable_mesure}</strong>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            function getTendanceIcon(tendance) {
+                switch(tendance) {
+                    case 'hausse': return '<i class="fas fa-arrow-up"></i>';
+                    case 'baisse': return '<i class="fas fa-arrow-down"></i>';
+                    default: return '<i class="fas fa-minus"></i>';
+                }
+            }
+
+            function getAlertClass(valeur, seuilAlerte, seuilCritique) {
+                if (seuilCritique && valeur >= seuilCritique) {
+                    return 'border-danger';
+                } else if (seuilAlerte && valeur >= seuilAlerte) {
+                    return 'border-warning';
+                }
+                return 'border-success';
+            }
+
+            function showPhase(phaseId) {
+                // Hide all phases
+                document.querySelectorAll('.phase-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Show selected phase
+                const targetPhase = document.getElementById(phaseId);
+                if (targetPhase) {
+                    targetPhase.classList.add('active');
+                }
+            }
+
+            function showTab(tabId) {
+                // Deactivate all tabs
+                document.querySelectorAll('.tab-item').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Hide all tab contents
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Activate selected tab
+                const targetTab = document.querySelector(`.tab-item[data-tab="${tabId}"]`);
+                if (targetTab) {
+                    targetTab.classList.add('active');
+                }
+                
+                // Show selected tab content
+                const targetContent = document.getElementById(`tab-${tabId}`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                }
+            }
+
+            // Écouter les changements sur tous les sélecteurs d'impact et probabilité
+            const inputs = document.querySelectorAll('#impactInput, #probabilityInput, select[name="impact_val"], select[name="probabilite_val"], select[name="impact_conf"], select[name="probabilite_conf"]');
+            
+            inputs.forEach(input => {
+                input.addEventListener('change', updateScore);
+            });
+
+            // Initial matrix update
+            updateMatrix();
+        });
+
+        function navigateToRisk(riskId) {
+            if (riskId && riskId !== '') {
+                window.location.href = `/risque/${riskId}/evaluation-triphase`;
+            }
+        }
+    </script>
+</body>
+</html>

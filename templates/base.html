@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="fr" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Système de Management Intégré{% endblock %}</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <!-- Bootstrap 5 avec icônes -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- CSS Personnalisé -->
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+    {% block styles %}{% endblock %}
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --audit-gradient: linear-gradient(135deg, #fd7e14 0%, #e8590c 100%);
+            --dark-gradient: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --shadow-medium: 0 8px 40px rgba(0, 0, 0, 0.12);
+            --border-radius-xl: 20px;
+            --border-radius-lg: 16px;
+            --border-radius-md: 12px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navigation Principale Modernisée */
+        .navbar-modern {
+            background: var(--dark-gradient) !important;
+            backdrop-filter: blur(10px);
+            border: none;
+            box-shadow: var(--shadow-medium);
+            padding: 0.75rem 0;
+        }
+
+        .navbar-brand-modern {
+            font-weight: 700;
+            font-size: 1.5rem;
+            background: linear-gradient(45deg, #fff, #e3f2fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-link-modern {
+            color: rgba(255, 255, 255, 0.9) !important;
+            font-weight: 500;
+            padding: 0.75rem 1rem !important;
+            border-radius: var(--border-radius-md);
+            margin: 0 0.25rem;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .nav-link-modern:hover,
+        .nav-link-modern.active {
+            background: rgba(255, 255, 255, 0.15);
+            color: white !important;
+            transform: translateY(-1px);
+        }
+
+        /* Style distinct pour Audit */
+        .nav-audit-modern {
+            background: rgba(253, 126, 20, 0.2) !important;
+            border: 1px solid rgba(253, 126, 20, 0.3);
+        }
+
+        .nav-audit-modern:hover,
+        .nav-audit-modern.active {
+            background: rgba(253, 126, 20, 0.3) !important;
+            border-color: rgba(253, 126, 20, 0.5);
+        }
+
+        .dropdown-menu-modern {
+            background: white;
+            border: none;
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--shadow-medium);
+            padding: 0.5rem;
+        }
+
+        .dropdown-item-modern {
+            border-radius: var(--border-radius-sm);
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .dropdown-item-modern:hover {
+            background: var(--primary-gradient);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        /* Sidebar Modernisée */
+        .sidebar-modern {
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            box-shadow: var(--shadow-soft);
+            min-height: calc(100vh - 76px);
+            position: sticky;
+            top: 76px;
+        }
+
+        .sidebar-modern .nav-link {
+            color: #64748b;
+            font-weight: 500;
+            padding: 0.875rem 1.25rem;
+            margin: 0.25rem 0.75rem;
+            border-radius: var(--border-radius-md);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .sidebar-modern .nav-link:hover {
+            background: #f1f5f9;
+            color: #334155;
+            transform: translateX(5px);
+        }
+
+        .sidebar-modern .nav-link.active {
+            background: var(--primary-gradient);
+            color: white;
+            box-shadow: var(--shadow-soft);
+        }
+
+        /* Style distinct pour Audit dans la sidebar */
+        .sidebar-audit-section {
+            border-top: 2px solid #fd7e14;
+            margin-top: 1rem;
+            padding-top: 1rem;
+        }
+
+        .sidebar-audit-section .nav-link {
+            color: #fd7e14;
+        }
+
+        .sidebar-audit-section .nav-link:hover,
+        .sidebar-audit-section .nav-link.active {
+            background: var(--audit-gradient);
+            color: white;
+        }
+
+        .sidebar-heading {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+        }
+
+        .sidebar-audit-heading {
+            color: #fd7e14 !important;
+        }
+
+        /* Contenu Principal */
+        .main-content {
+            background: #f8fafc;
+            min-height: calc(100vh - 76px);
+            padding: 2rem 0;
+        }
+
+        /* Alertes Modernisées */
+        .alert-modern {
+            border: none;
+            border-radius: var(--border-radius-md);
+            padding: 1rem 1.5rem;
+            box-shadow: var(--shadow-soft);
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #d1fae5, #ecfdf5);
+            border-left-color: #10b981;
+            color: #065f46;
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, #fee2e2, #fef2f2);
+            border-left-color: #ef4444;
+            color: #7f1d1d;
+        }
+
+        .alert-audit {
+            background: linear-gradient(135deg, #fff4e6, #ffe8cc);
+            border-left-color: #fd7e14;
+            color: #e8590c;
+        }
+
+        /* Footer Modernisé */
+        .footer-modern {
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            margin-top: auto;
+        }
+
+        /* Badges Modernes */
+        .badge-modern {
+            padding: 0.5rem 0.75rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .badge-audit {
+            background: var(--audit-gradient);
+            color: white;
+        }
+
+        /* Cartes Modernes */
+        .card-modern {
+            border: none;
+            border-radius: var(--border-radius-lg);
+            box-shadow: var(--shadow-soft);
+            transition: all 0.3s ease;
+        }
+
+        .card-modern:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        /* Boutons Modernes */
+        .btn-modern {
+            border-radius: var(--border-radius-md);
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-modern-primary {
+            background: var(--primary-gradient);
+            color: white;
+        }
+
+        .btn-modern-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .btn-audit {
+            background: var(--audit-gradient);
+            color: white;
+        }
+
+        .btn-audit:hover {
+            background: linear-gradient(135deg, #e8590c 0%, #d9480f 100%);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        /* Mode Sombre */
+        [data-bs-theme="dark"] {
+            background: #0f172a;
+        }
+
+        [data-bs-theme="dark"] .sidebar-modern {
+            background: #1e293b;
+            border-right-color: #334155;
+        }
+
+        [data-bs-theme="dark"] .main-content {
+            background: #0f172a;
+        }
+
+        [data-bs-theme="dark"] .footer-modern {
+            background: #1e293b;
+            border-top-color: #334155;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar-modern {
+                position: fixed;
+                z-index: 1040;
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+            
+            .sidebar-modern.show {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+        }
+
+        /* Animation de chargement */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.6s ease-out;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Principale -->
+    <nav class="navbar navbar-expand-lg navbar-modern navbar-dark sticky-top">
+        <div class="container-fluid">
+            <a class="navbar-brand navbar-brand-modern" href="{{ url_for('dashboard') }}">
+                <i class="fas fa-shield-alt fa-lg"></i>
+                <span>Fabio and co </span> SMI Entreprise</span>
+            </a>
+
+            <!-- Toggle Sidebar pour mobile -->
+            <button class="btn btn-glass d-lg-none me-2" type="button" id="sidebarToggle">
+                <i class="fas fa-bars"></i>
+            </button>
+
+            <!-- Toggle Mode Sombre -->
+            <button class="btn btn-glass me-2" id="themeToggle" title="Changer le thème">
+                <i class="fas fa-moon"></i>
+            </button>
+
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-modern {% if request.endpoint == 'dashboard' %}active{% endif %}" 
+                           href="{{ url_for('dashboard') }}">
+                            <i class="fas fa-tachometer-alt"></i>
+                            <span>Tableau de Bord</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Cartographie -->
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-modern {% if request.endpoint == 'liste_cartographies' %}active{% endif %}" 
+                           href="{{ url_for('liste_cartographies') }}">
+                            <i class="fas fa-map"></i>
+                            <span>Cartographie</span>
+                        </a>
+                    </li>
+                    
+                    <!-- KRI -->
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-modern {% if request.endpoint == 'liste_kri' %}active{% endif %}" 
+                           href="{{ url_for('liste_kri') }}">
+                            <i class="fas fa-chart-line"></i>
+                            <span>KRI</span>
+                        </a>
+                    </li>
+                    
+                    <!-- Veille Réglementaire -->
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-modern {% if request.endpoint == 'veille_reglementaire' %}active{% endif %}" 
+                           href="{{ url_for('veille_reglementaire') }}">
+                            <i class="fas fa-balance-scale"></i>
+                            <span>Veille</span>
+                        </a>
+                    </li>
+
+                    <!-- Logigramme (APRÈS Veille) -->
+                    <!-- Logigramme (APRÈS Veille) -->
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint in ['liste_logigrammes', 'nouveau_logigramme', 'editer_logigramme', 'archives_logigrammes'] %}active{% endif %}" 
+                        href="{{ url_for('liste_logigrammes') }}">
+                            <i class="fas fa-project-diagram"></i>
+                            Logigrammes
+                        </a>
+                    </li>
+                    
+                    <!-- Module Audit (visuellement distinct) -->
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-modern nav-audit-modern {% if request.endpoint == 'liste_audits' %}active{% endif %}" 
+                           href="{{ url_for('liste_audits') }}">
+                            <i class="fas fa-clipboard-check"></i>
+                            <span>Audit Interne</span>
+                        </a>
+                    </li>
+                </ul>
+
+                <!-- Menu Utilisateur -->
+                <ul class="navbar-nav">
+                    {% if current_user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link nav-link-modern dropdown-toggle" href="#" role="button" 
+                           data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle"></i>
+                            <span>{{ current_user.username }}</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-modern dropdown-menu-end">
+                            <li>
+                                <span class="dropdown-item dropdown-item-modern text-muted">
+                                    <i class="fas fa-user-tag me-2"></i>
+                                    {{ current_user.role|title }}
+                                </span>
+                            </li>
+                            <li>
+                                <span class="dropdown-item dropdown-item-modern text-muted">
+                                    <i class="fas fa-building me-2"></i>
+                                    {{ current_user.department or 'Non défini' }}
+                                </span>
+                            </li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item dropdown-item-modern text-danger" href="{{ url_for('logout') }}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>
+                                    Déconnexion
+                                </a>
+                            </li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-modern" href="{{ url_for('login') }}">
+                            <i class="fas fa-sign-in-alt"></i>
+                            <span>Connexion</span>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-lg-2 sidebar-modern d-none d-lg-block position-sticky">
+                <div class="position-sticky pt-4">
+                    <!-- Modules Contrôle Interne -->
+                    <div class="px-3 mb-4">
+                        <h6 class="sidebar-heading mb-3">Contrôle Interne</h6>
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" 
+                                   href="{{ url_for('dashboard') }}">
+                                    <i class="fas fa-tachometer-alt"></i>
+                                    Tableau de bord
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint in ['liste_cartographies', 'nouvelle_cartographie'] %}active{% endif %}" 
+                                   href="{{ url_for('liste_cartographies') }}">
+                                    <i class="fas fa-map"></i>
+                                    Cartographie risques
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint in ['liste_kri', 'nouveau_kri'] %}active{% endif %}" 
+                                   href="{{ url_for('liste_kri') }}">
+                                    <i class="fas fa-chart-line"></i>
+                                    Indicateurs KRI
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint in ['veille_reglementaire', 'nouvelle_veille'] %}active{% endif %}" 
+                                   href="{{ url_for('veille_reglementaire') }}">
+                                    <i class="fas fa-balance-scale"></i>
+                                    Veille réglementaire
+                                </a>
+                            </li>
+
+                            <!-- Logigramme (APRÈS Veille) -->
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint in ['liste_logigrammes', 'nouveau_logigramme', 'editer_logigramme', 'archives_logigrammes'] %}active{% endif %}" 
+                                href="{{ url_for('liste_logigrammes') }}">
+                                    <i class="fas fa-project-diagram"></i>
+                                    Logigrammes
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Module Audit (section distincte) -->
+                    <div class="px-3 mb-4 sidebar-audit-section">
+                        <h6 class="sidebar-heading sidebar-audit-heading mb-3">Audit Interne</h6>
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'liste_audits' %}active{% endif %}" 
+                                   href="{{ url_for('liste_audits') }}">
+                                    <i class="fas fa-clipboard-list"></i>
+                                    Programme d'audit
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'rapports_audit' %}active{% endif %}" 
+                                   href="{{ url_for('rapports_audit') }}">
+                                    <i class="fas fa-file-pdf"></i>
+                                    Rapports d'audit
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'liste_plans_action' %}active{% endif %}" 
+                                   href="{{ url_for('liste_plans_action') }}">
+                                    <i class="fas fa-tasks"></i>
+                                    Plans d'action
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Administration -->
+                    {% if current_user.role == 'admin' %}
+                    <div class="px-3 mb-4">
+                        <h6 class="sidebar-heading mb-3">Administration</h6>
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'admin_directions' %}active{% endif %}" 
+                                   href="{{ url_for('admin_directions') }}">
+                                    <i class="fas fa-sitemap"></i>
+                                    Directions & Services
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'liste_utilisateurs' %}active{% endif %}" 
+                                   href="{{ url_for('liste_utilisateurs') }}">
+                                    <i class="fas fa-users"></i>
+                                    Utilisateurs
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <!-- Outils & Rapports -->
+                    <div class="px-3 mb-4">
+                        <h6 class="sidebar-heading mb-3">Outils & Rapports</h6>
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'rapports' %}active{% endif %}" 
+                                   href="{{ url_for('rapports') }}">
+                                    <i class="fas fa-chart-bar"></i>
+                                    Rapports & Analyses
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.endpoint == 'export_risques' %}active{% endif %}" 
+                                   href="{{ url_for('export_risques') }}">
+                                    <i class="fas fa-download"></i>
+                                    Export données
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Actions Rapides -->
+                    <div class="px-3">
+                        <h6 class="sidebar-heading mb-3">Actions Rapides</h6>
+                        <ul class="nav flex-column">
+                            <!-- Action rapide Logigramme -->
+                            <li class="nav-item">
+                                <a class="nav-link text-primary" href="{{ url_for('nouveau_logigramme') }}">
+                                    <i class="fas fa-plus-circle"></i>
+                                    Nouveau logigramme
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-success" href="{{ url_for('nouvelle_cartographie') }}">
+                                    <i class="fas fa-plus-circle"></i>
+                                    Nouvelle cartographie
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-warning" href="{{ url_for('nouvelle_veille') }}">
+                                    <i class="fas fa-plus-circle"></i>
+                                    Nouvelle veille
+                                </a>
+                            </li>
+                            <!-- Action rapide Audit -->
+                            <li class="nav-item">
+                                <a class="nav-link" style="color: #fd7e14;" href="{{ url_for('nouvel_audit') }}">
+                                    <i class="fas fa-plus-circle"></i>
+                                    Nouvel audit
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Contenu Principal -->
+            <main class="col-lg-10 main-content">
+                <!-- Messages Flash -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        <div class="container-fluid mb-4">
+                            {% for category, message in messages %}
+                                <div class="alert-modern alert-{{ 'danger' if category == 'error' else 'success' }} fade-in-up">
+                                    <div class="d-flex align-items-center">
+                                        <i class="fas fa-{% if category == 'error' %}exclamation-triangle{% else %}check-circle{% endif %} me-3 fa-lg"></i>
+                                        <div class="flex-grow-1">{{ message }}</div>
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Contenu de la Page -->
+                <div class="container-fluid">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer-modern py-4 mt-5">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <span class="text-muted">
+                        <i class="fas fa-shield-alt me-2"></i>
+                        Système de Management Intégré &copy; 2024
+                    </span>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <span class="text-muted">
+                        Version 2.0 • 
+                        {% if current_user.is_authenticated %}
+                        Connecté : <strong>{{ current_user.username }}</strong>
+                        {% else %}
+                        Session non authentifiée
+                        {% endif %}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script>
+        // Gestion du thème
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = themeToggle.querySelector('i');
+        
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-bs-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-bs-theme', newTheme);
+            themeIcon.className = newTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+            
+            // Sauvegarder la préférence
+            localStorage.setItem('theme', newTheme);
+        });
+
+        // Restaurer le thème
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-bs-theme', savedTheme);
+        themeIcon.className = savedTheme === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+
+        // Toggle sidebar mobile
+        document.getElementById('sidebarToggle').addEventListener('click', () => {
+            document.querySelector('.sidebar-modern').classList.toggle('d-none');
+        });
+
+        // Animation au scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observer les éléments à animer
+        document.addEventListener('DOMContentLoaded', () => {
+            const animatedElements = document.querySelectorAll('.card-modern, .alert-modern');
+            animatedElements.forEach(el => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(20px)';
+                el.style.transition = 'all 0.6s ease-out';
+                observer.observe(el);
+            });
+        });
+
+        // Gestion CSRF pour les requêtes AJAX
+        function getCSRFToken() {
+            return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || 
+                   document.querySelector('input[name="csrf_token"]')?.value;
+        }
+
+        // Headers par défaut pour fetch avec CSRF
+        const fetchOptions = {
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken()
+            },
+            credentials: 'same-origin'
+        };
+
+        // Fonction fetch avec CSRF
+        async function fetchWithCSRF(url, options = {}) {
+            const mergedOptions = {
+                ...fetchOptions,
+                ...options,
+                headers: {
+                    ...fetchOptions.headers,
+                    ...options.headers
+                }
+            };
+            return await fetch(url, mergedOptions);
+        }
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

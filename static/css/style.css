@@ -1,0 +1,262 @@
+.sidebar {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    padding: 48px 0 0;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+}
+
+.sidebar .nav-link {
+    font-weight: 500;
+    color: #333;
+    padding: 0.75rem 1rem;
+}
+
+.sidebar .nav-link.active {
+    color: #007bff;
+}
+
+.sidebar .nav-link:hover {
+    color: #007bff;
+}
+
+main {
+    margin-top: 56px;
+}
+
+.risk-matrix {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.kri-card {
+    border-left: 4px solid #007bff;
+}
+
+.kri-card.critical {
+    border-left-color: #dc3545;
+}
+
+.kri-card.warning {
+    border-left-color: #ffc107;
+}
+
+.kri-card.normal {
+    border-left-color: #28a745;
+}
+
+.stat-card {
+    transition: transform 0.2s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.matrix-cell {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ddd;
+    font-weight: bold;
+}
+
+.matrix-low { background-color: #d4edda; }
+.matrix-medium { background-color: #fff3cd; }
+.matrix-high { background-color: #f8d7da; }
+.matrix-critical { background-color: #dc3545; color: white; }
+/* Styles personnalisés pour l'application de contrôle interne */
+
+.sidebar {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 100;
+    padding: 48px 0 0;
+    box-shadow: inset -1px 0 0 rgba(0, 0, 0, .1);
+    overflow-y: auto;
+}
+
+.sidebar .nav-link {
+    font-weight: 500;
+    color: #333;
+    padding: 0.75rem 1rem;
+    border-left: 3px solid transparent;
+}
+
+.sidebar .nav-link:hover {
+    color: #007bff;
+    background-color: #f8f9fa;
+    border-left-color: #007bff;
+}
+
+.sidebar .nav-link.active {
+    color: #007bff;
+    border-left-color: #007bff;
+    background-color: #f8f9fa;
+}
+
+.sidebar-heading {
+    font-size: .75rem;
+    text-transform: uppercase;
+}
+
+main {
+    margin-top: 56px;
+}
+
+/* Cartes de statistiques */
+.stat-card {
+    transition: transform 0.2s;
+    border-left: 4px solid !important;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+}
+
+.border-left-primary { border-left-color: #007bff !important; }
+.border-left-success { border-left-color: #28a745 !important; }
+.border-left-info { border-left-color: #17a2b8 !important; }
+.border-left-warning { border-left-color: #ffc107 !important; }
+
+/* Indicateurs KRI */
+.kri-card {
+    border-left: 4px solid #007bff;
+    transition: all 0.3s ease;
+}
+
+.kri-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.kri-card.critical { border-left-color: #dc3545; }
+.kri-card.warning { border-left-color: #ffc107; }
+.kri-card.normal { border-left-color: #28a745; }
+
+/* Processus */
+.process-steps {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.step-item {
+    padding: 8px 12px;
+    border-left: 3px solid #007bff;
+    background-color: #f8f9fa;
+    margin-bottom: 5px;
+    border-radius: 0 4px 4px 0;
+}
+
+.step-number {
+    font-size: 0.8em;
+    min-width: 25px;
+    text-align: center;
+}
+
+.step-name {
+    font-size: 0.9em;
+}
+
+/* Matrice des risques */
+.risk-matrix {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.matrix-cell {
+    width: 60px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #ddd;
+    font-weight: bold;
+    font-size: 0.8em;
+}
+
+.matrix-low { background-color: #d4edda; }
+.matrix-medium { background-color: #fff3cd; }
+.matrix-high { background-color: #f8d7da; }
+.matrix-critical { background-color: #dc3545; color: white; }
+
+/* Tableaux */
+.table-responsive {
+    max-height: 600px;
+}
+
+/* Badges personnalisés */
+.badge-risk-low { background-color: #28a745; }
+.badge-risk-medium { background-color: #ffc107; color: #212529; }
+.badge-risk-high { background-color: #fd7e14; }
+.badge-risk-critical { background-color: #dc3545; }
+
+/* Loading overlay */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(255, 255, 255, 0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar {
+        position: static;
+        height: auto;
+        padding-top: 0;
+    }
+    
+    main {
+        margin-top: 0;
+    }
+    
+    .sidebar .nav-link {
+        padding: 0.5rem 1rem;
+    }
+}
+
+/* Animations */
+.fade-in {
+    animation: fadeIn 0.5s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Jumbotron personnalisé */
+.jumbotron {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.jumbotron .display-4 {
+    font-weight: 300;
+}
+
+/* Cards avec ombres */
+.card {
+    box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+}
+
+.card-header {
+    font-weight: 600;
+}
+
+/* Footer */
+.footer {
+    border-top: 1px solid #dee2e6;
+}

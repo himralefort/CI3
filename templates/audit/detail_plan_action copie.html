@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>
+        <i class="fas fa-tasks me-2"></i>
+        Plan d'Action - {{ plan_action.nom }}
+    </h2>
+    <div>
+        <a href="{{ url_for('detail_audit', id=plan_action.audit_id) }}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Retour à l'audit
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Détails du Plan</h5>
+                <span class="badge bg-{{ 'success' if plan_action.statut == 'termine' else 'warning' if plan_action.statut == 'en_cours' else 'danger' if plan_action.statut == 'retarde' else 'secondary' }}">
+                    {{ plan_action.statut|upper }}
+                </span>
+            </div>
+            <div class="card-body">
+                {% if plan_action.description %}
+                <div class="mb-3">
+                    <strong>Description :</strong>
+                    <p class="mt-1">{{ plan_action.description }}</p>
+                </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Progression :</strong>
+                        <div class="progress mt-2" style="height: 20px;">
+                            <div class="progress-bar bg-{{ 'success' if plan_action.pourcentage_realisation == 100 else 'warning' }}" 
+                                 style="width: {{ plan_action.pourcentage_realisation }}%">
+                                {{ plan_action.pourcentage_realisation }}%
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Responsable :</strong>
+                        <p class="mt-1">
+                            {% if plan_action.responsable %}
+                                <span class="badge bg-secondary">{{ plan_action.responsable.username }}</span>
+                            {% else %}
+                                <span class="text-muted">Non assigné</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <strong>Date début :</strong>
+                        <p class="mt-1">
+                            {% if plan_action.date_debut %}
+                                {{ plan_action.date_debut.strftime('%d/%m/%Y') }}
+                            {% else %}
+                                <span class="text-muted">Non définie</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Date fin prévue :</strong>
+                        <p class="mt-1">
+                            {% if plan_action.date_fin_prevue %}
+                                {{ plan_action.date_fin_prevue.strftime('%d/%m/%Y') }}
+                            {% else %}
+                                <span class="text-muted">Non définie</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <div class="col-md-4">
+                        <strong>Date fin réelle :</strong>
+                        <p class="mt-1">
+                            {% if plan_action.date_fin_reelle %}
+                                {{ plan_action.date_fin_reelle.strftime('%d/%m/%Y') }}
+                            {% else %}
+                                <span class="text-muted">En cours</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                {% if plan_action.risque %}
+                <div class="mt-3">
+                    <strong>Risque associé :</strong>
+                    <p class="mt-1">
+                        <a href="{{ url_for('detail_risque', id=plan_action.risque_id) }}" class="btn btn-outline-info btn-sm">
+                            <i class="fas fa-risk me-1"></i> {{ plan_action.risque.reference }} - {{ plan_action.risque.intitule }}
+                        </a>
+                    </p>
+                </div>
+                {% endif %}
+
+                {% if plan_action.recommandation %}
+                <div class="mt-3">
+                    <strong>Recommandation source :</strong>
+                    <p class="mt-1">{{ plan_action.recommandation.description }}</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Étape du plan d'action -->
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">Étapes du Plan</h5>
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalEtape">
+                    <i class="fas fa-plus me-1"></i> Ajouter une étape
+                </button>
+            </div>
+            <div class="card-body">
+                {% if plan_action.etapes %}
+                    <div class="list-group">
+                        {% for etape in plan_action.etapes|sort(attribute='ordre') %}
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <h6 class="mb-0">Étape {{ etape.ordre }}: {{ etape.description }}</h6>
+                                        <span class="badge bg-{{ 'success' if etape.statut == 'termine' else 'warning' if etape.statut == 'en_cours' else 'danger' if etape.statut == 'retarde' else 'secondary' }}">
+                                            {{ etape.statut }}
+                                        </span>
+                                    </div>
+                                    
+                                    {% if etape.date_echeance %}
+                                    <div class="mb-2">
+                                        <small class="text-muted">Échéance :</small>
+                                        <strong>{{ etape.date_echeance.strftime('%d/%m/%Y') }}</strong>
+                                    </div>
+                                    {% endif %}
+
+                                    {% if etape.responsable %}
+                                    <div class="mb-2">
+                                        <small class="text-muted">Responsable :</small>
+                                        <span class="badge bg-secondary">{{ etape.responsable.username }}</span>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="btn-group ms-3">
+                                    <form action="{{ url_for('modifier_statut_etape_plan_action', etape_id=etape.id) }}" method="POST" class="d-inline">
+                                        <select name="statut" class="form-select form-select-sm" onchange="this.form.submit()">
+                                            <option value="a_faire" {% if etape.statut == 'a_faire' %}selected{% endif %}>À faire</option>
+                                            <option value="en_cours" {% if etape.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+                                            <option value="termine" {% if etape.statut == 'termine' %}selected{% endif %}>Terminé</option>
+                                            <option value="retarde" {% if etape.statut == 'retarde' %}selected{% endif %}>Retardé</option>
+                                        </select>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-list-ul fa-2x text-muted mb-3"></i>
+                        <p class="text-muted">Aucune étape définie pour ce plan d'action.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <!-- Actions rapides -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <form action="{{ url_for('modifier_statut_plan_action', plan_id=plan_action.id) }}" method="POST">
+                        <label class="form-label">Modifier le statut :</label>
+                        <select name="statut" class="form-select mb-2" onchange="this.form.submit()">
+                            <option value="en_attente" {% if plan_action.statut == 'en_attente' %}selected{% endif %}>En attente</option>
+                            <option value="en_cours" {% if plan_action.statut == 'en_cours' %}selected{% endif %}>En cours</option>
+                            <option value="termine" {% if plan_action.statut == 'termine' %}selected{% endif %}>Terminé</option>
+                            <option value="retarde" {% if plan_action.statut == 'retarde' %}selected{% endif %}>Retardé</option>
+                        </select>
+                    </form>
+                    
+                    <hr>
+                    
+                    {% if plan_action.risque %}
+                    <a href="{{ url_for('plans_action_risque', risque_id=plan_action.risque_id) }}" class="btn btn-outline-info">
+                        <i class="fas fa-risk me-1"></i> Voir tous les plans du risque
+                    </a>
+                    {% endif %}
+                    
+                    <button class="btn btn-outline-warning">
+                        <i class="fas fa-edit me-1"></i> Modifier le plan
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informations de suivi -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="card-title mb-0">Suivi</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <strong>Créé le :</strong>
+                    <p class="mt-1">{{ plan_action.created_at.strftime('%d/%m/%Y à %H:%M') }}</p>
+                </div>
+                <div class="mb-3">
+                    <strong>Dernière modification :</strong>
+                    <p class="mt-1">{{ plan_action.updated_at.strftime('%d/%m/%Y à %H:%M') }}</p>
+                </div>
+                <div>
+                    <strong>Créé par :</strong>
+                    <p class="mt-1">
+                        {% if plan_action.createur %}
+                            {{ plan_action.createur.username }}
+                        {% else %}
+                            <span class="text-muted">Système</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour nouvelle étape -->
+<div class="modal fade" id="modalEtape" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('nouvelle_etape_plan_action', plan_id=plan_action.id) }}" method="POST">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nouvelle Étape</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control" name="description" rows="3" required placeholder="Décrivez l'étape..."></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Date d'échéance</label>
+                        <input type="date" class="form-control" name="date_echeance">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Responsable</label>
+                        <select class="form-select" name="responsable_id">
+                            <option value="">Non assigné</option>
+                            {% for user in users %}
+                                <option value="{{ user.id }}">{{ user.username }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer l'étape</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

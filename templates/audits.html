@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Audits{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-clipboard-check me-2"></i>Gestion des Audits</h2>
+    <div>
+        <a href="{{ url_for('configurations_audit') }}" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-cogs me-1"></i> Configurations
+        </a>
+        <a href="{{ url_for('nouvel_audit') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i> Nouvel Audit
+        </a>
+    </div>
+</div>
+
+<!-- Statistiques rapides -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3>{{ audits|length }}</h3>
+                <p class="text-muted mb-0">Total Audits</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3>{{ audits|selectattr("statut", "equalto", "en_cours")|list|length }}</h3>
+                <p class="text-muted mb-0">En Cours</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h3>{{ audits|selectattr("statut", "equalto", "termine")|list|length }}</h3>
+                <p class="text-muted mb-0">Terminés</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if audits %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>Titre</th>
+                        <th>Type</th>
+                        <th>Statut</th>
+                        <th>Dates</th>
+                        <th>Constatations</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for audit in audits %}
+                    <tr>
+                        <td><strong>{{ audit.reference }}</strong></td>
+                        <td>{{ audit.titre }}</td>
+                        <td>{{ audit.type_audit }}</td>
+                        <td>
+                            <span class="badge bg-{{ 'success' if audit.statut == 'termine' else 'warning' if audit.statut == 'en_cours' else 'secondary' }}">
+                                {{ audit.statut }}
+                            </span>
+                        </td>
+                        <td>
+                            {% if audit.date_debut_prevue %}
+                                {{ audit.date_debut_prevue.strftime('%d/%m/%Y') }}<br>
+                                <small>{{ audit.date_fin_prevue.strftime('%d/%m/%Y') if audit.date_fin_prevue else '' }}</small>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-info">{{ audit.constatations|length }}</span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('detail_audit', id=audit.id) }}" class="btn btn-sm btn-outline-primary me-1">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            <a href="{{ url_for('rapport_audit_complet', audit_id=audit.id) }}" class="btn btn-sm btn-outline-success">
+                                <i class="fas fa-file-pdf"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-4">
+            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+            <p class="text-muted">Aucun audit créé pour le moment.</p>
+            <a href="{{ url_for('nouvel_audit') }}" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i> Créer le premier audit
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

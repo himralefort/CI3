@@ -1,0 +1,228 @@
+{% extends "base.html" %}
+
+{% block styles %}
+<style>
+/* Styles spécifiques Audit - similaires aux autres modules */
+:root {
+    --audit-planifie: linear-gradient(135deg, #6c757d 0%, #495057 100%);
+    --audit-en_cours: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+    --audit-termine: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    --audit-annule: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+}
+
+.modern-header {
+    background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+    color: white;
+    padding: 3rem 0 4rem 0;
+    margin: -2rem -2rem 3rem -2rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.header-badge {
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(10px);
+    padding: 0.5rem 1rem;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Ajoutez ici tous les styles similaires aux autres modules */
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Header Modern -->
+<div class="modern-header">
+    <div class="container-fluid">
+        <div class="row align-items-center">
+            <div class="col">
+                <div class="header-content">
+                    <div class="header-badge">
+                        <i class="fas fa-clipboard-check"></i>
+                        GESTION DES AUDITS
+                    </div>
+                    <h1 class="display-5 fw-bold text-white mb-2">Programme d'Audit</h1>
+                    <p class="header-subtitle">Planifiez, exécutez et suivez vos activités d'audit</p>
+                </div>
+            </div>
+            <div class="col-auto">
+                <a href="{{ url_for('nouvel_audit') }}" class="btn-creator">
+                    <i class="fas fa-plus-circle"></i>
+                    <span>Nouvel Audit</span>
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="header-shape"></div>
+</div>
+
+<div class="container-fluid py-4">
+    <!-- Statistiques -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon total">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">{{ audits|length }}</div>
+                        <div class="stat-label">Audits</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon en_cours">
+                        <i class="fas fa-play-circle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">{{ audits|selectattr("statut", "equalto", "en_cours")|list|length }}</div>
+                        <div class="stat-label">En Cours</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon termine">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-number">{{ audits|selectattr("statut", "equalto", "termine")|list|length }}</div>
+                        <div class="stat-label">Terminés</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon constatations">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-content">
+                        {% set total_constatations = [] %}
+                        {% for audit in audits %}
+                            {% set _ = total_constatations.extend(audit.constatations) %}
+                        {% endfor %}
+                        <div class="stat-number">{{ total_constatations|length }}</div>
+                        <div class="stat-label">Constatations</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des Audits -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card-modern">
+                <div class="card-header-modern">
+                    <div class="d-flex align-items-center">
+                        <div class="header-icon-sm">
+                            <i class="fas fa-list"></i>
+                        </div>
+                        <h5 class="mb-0 ms-2">Audits Programmes</h5>
+                    </div>
+                    <div class="card-actions">
+                        <span class="badge-modern">{{ audits|length }} audits</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if audits %}
+                    <div class="table-modern-container">
+                        <table class="table-modern">
+                            <thead>
+                                <tr>
+                                    <th>Référence</th>
+                                    <th>Titre</th>
+                                    <th>Type</th>
+                                    <th>Processus</th>
+                                    <th>Statut</th>
+                                    <th>Dates</th>
+                                    <th>Constatations</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for audit in audits %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ audit.reference }}</strong>
+                                    </td>
+                                    <td>
+                                        <div class="audit-title">{{ audit.titre }}</div>
+                                        {% if audit.description %}
+                                        <div class="audit-description">{{ audit.description|truncate(100) }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="type-badge">{{ audit.type_audit|replace('_', ' ')|title }}</span>
+                                    </td>
+                                    <td>
+                                        <span class="processus">{{ audit.processus.nom if audit.processus else 'Non spécifié' }}</span>
+                                    </td>
+                                    <td>
+                                        {% if audit.statut == 'planifie' %}
+                                        <span class="status-badge warning">Planifié</span>
+                                        {% elif audit.statut == 'en_cours' %}
+                                        <span class="status-badge primary">En Cours</span>
+                                        {% elif audit.statut == 'termine' %}
+                                        <span class="status-badge success">Terminé</span>
+                                        {% elif audit.statut == 'annule' %}
+                                        <span class="status-badge danger">Annulé</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="date-cell">
+                                            {% if audit.date_debut_prevue %}
+                                            Début: {{ audit.date_debut_prevue.strftime('%d/%m/%Y') }}<br>
+                                            Fin: {{ audit.date_fin_prevue.strftime('%d/%m/%Y') }}
+                                            {% else %}
+                                            <span class="text-muted">Non planifié</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="constatations-count">
+                                            <span class="count-badge">{{ audit.constatations|length }}</span>
+                                            constatations
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="action-buttons">
+                                            <a href="{{ url_for('detail_audit', id=audit.id) }}" class="btn-action view" title="Voir détails">
+                                                <i class="fas fa-eye"></i>
+                                            </a>
+                                            <button class="btn-action report" title="Rapport">
+                                                <i class="fas fa-file-pdf"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="empty-state-modern">
+                        <div class="empty-icon">
+                            <i class="fas fa-clipboard-check"></i>
+                        </div>
+                        <div class="empty-content">
+                            <h3>Aucun audit programmé</h3>
+                            <p>Commencez par planifier votre premier audit pour évaluer la conformité de vos processus.</p>
+                            <a href="{{ url_for('nouvel_audit') }}" class="btn-primary-modern">
+                                <i class="fas fa-plus-circle"></i>
+                                Planifier un audit
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

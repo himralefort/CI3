@@ -1,0 +1,2267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Évaluation Triphasée - {{ risque.reference }}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            --warning-gradient: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            --danger-gradient: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            --border-radius-md: 0.75rem;
+            --border-radius-lg: 1rem;
+            --shadow-soft: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-medium: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-large: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /* ===== STYLE ÉVALUATION TRIPHASE ===== */
+        .evaluation-main-content {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            min-height: 100vh;
+        }
+
+        .evaluation-header-section {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-soft);
+            border-left: 4px solid #667eea;
+        }
+
+        .evaluation-risk-badge {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .evaluation-metric-card {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 1.5rem;
+            border-radius: var(--border-radius-md);
+            text-align: center;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .evaluation-metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+            color: white !important; /* Force la couleur blanche */
+        }
+
+        .evaluation-metric-card small {
+            color: rgba(255, 255, 255, 0.9) !important; /* Texte en blanc */
+        }
+
+        /* Navigation des phases */
+        .evaluation-phase-navigation {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .evaluation-nav-phase {
+            text-align: center;
+            padding: 1.5rem 1rem;
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .evaluation-nav-phase:hover {
+            transform: translateY(-2px);
+            border-color: #667eea;
+            background: white;
+        }
+
+        .evaluation-nav-phase.active {
+            background: var(--primary-gradient);
+            color: white;
+            border-color: #667eea;
+            box-shadow: var(--shadow-medium);
+        }
+
+        .evaluation-nav-phase.completed {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            border-color: #10b981;
+        }
+
+        .evaluation-nav-phase.completed i {
+            color: white;
+        }
+
+        /* Contenu des phases */
+        .evaluation-phase-content {
+            display: none;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .evaluation-phase-content.active {
+            display: block;
+        }
+
+        /* Cartes de formulaire */
+        .evaluation-form-card {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 2rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .evaluation-form-card h4 {
+            color: #1e293b;
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .evaluation-form-select {
+            border: 2px solid #e2e8f0;
+            border-radius: var(--border-radius-md);
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .evaluation-form-select:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        /* Cartes de score */
+        .evaluation-score-card {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            box-shadow: var(--shadow-soft);
+            text-align: center;
+            margin-bottom: 2rem;
+            border-top: 4px solid #10b981;
+        }
+
+        .evaluation-score-value {
+            font-size: 3rem;
+            font-weight: 800;
+            color: #1e293b;
+            line-height: 1;
+            margin: 1rem 0;
+        }
+
+        .evaluation-risk-level {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .evaluation-bg-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .evaluation-bg-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            color: white;
+        }
+
+        .evaluation-bg-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .evaluation-bg-dark {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: white;
+        }
+
+        /* Boutons de phase */
+        .evaluation-btn-phase {
+            border-radius: var(--border-radius-md);
+            padding: 1rem 2rem;
+            font-weight: 600;
+            font-size: 1.1rem;
+            border: none;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .evaluation-btn-phase:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        /* Section d'achèvement */
+        .evaluation-completion-section {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 4rem 2rem;
+            text-align: center;
+            box-shadow: var(--shadow-soft);
+            border: 4px solid #10b981;
+        }
+
+        .evaluation-card-white {
+            background: white;
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--shadow-soft);
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Textes d'aide */
+        .evaluation-help-text {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-top: 0.5rem;
+            font-style: italic;
+        }
+
+        /* Alertes personnalisées */
+        .evaluation-alert {
+            border: none;
+            border-radius: var(--border-radius-md);
+            padding: 1.5rem;
+            border-left: 4px solid;
+        }
+
+        .evaluation-alert-info {
+            background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+            border-left-color: #3b82f6;
+            color: #1e40af;
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(102, 126, 234, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0); }
+        }
+
+        .evaluation-pulse {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .evaluation-header-section {
+                padding: 1.5rem;
+            }
+            
+            .evaluation-phase-navigation {
+                padding: 1rem;
+            }
+            
+            .evaluation-form-card,
+            .evaluation-score-card {
+                padding: 1.5rem;
+            }
+            
+            .evaluation-metric-value {
+                font-size: 2rem;
+            }
+            
+            .evaluation-score-value {
+                font-size: 2.5rem;
+            }
+            
+            .evaluation-btn-phase {
+                padding: 0.875rem 1.5rem;
+                font-size: 1rem;
+            }
+        }
+
+        /* États de validation */
+        .evaluation-validated {
+            border-left-color: #10b981 !important;
+        }
+
+        .evaluation-pending {
+            border-left-color: #f59e0b !important;
+        }
+
+        .evaluation-rejected {
+            border-left-color: #ef4444 !important;
+        }
+
+        /* Indicateurs de progression */
+        .evaluation-progress-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        .evaluation-dot-completed {
+            background: #10b981;
+        }
+
+        .evaluation-dot-active {
+            background: #3b82f6;
+            animation: pulse-glow 2s infinite;
+        }
+
+        .evaluation-dot-pending {
+            background: #94a3b8;
+        }
+
+        /* Mode sombre */
+        [data-bs-theme="dark"] .evaluation-main-content {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        }
+
+        [data-bs-theme="dark"] .evaluation-header-section,
+        [data-bs-theme="dark"] .evaluation-phase-navigation,
+        [data-bs-theme="dark"] .evaluation-form-card,
+        [data-bs-theme="dark"] .evaluation-score-card,
+        [data-bs-theme="dark"] .evaluation-card-white {
+            background: #1e293b;
+            color: #e2e8f0;
+            border-color: #334155;
+        }
+
+        [data-bs-theme="dark"] .evaluation-completion-section {
+            background: #1e293b;
+            color: #e2e8f0;
+        }
+
+        [data-bs-theme="dark"] .evaluation-form-select {
+            background: #334155;
+            border-color: #475569;
+            color: #e2e8f0;
+        }
+
+        [data-bs-theme="dark"] .evaluation-form-select:focus {
+            border-color: #667eea;
+            background: #334155;
+        }
+
+        [data-bs-theme="dark"] .evaluation-help-text {
+            color: #94a3b8;
+        }
+
+        /* Style pour la liste déroulante des risques */
+        .risque-selector-container {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-soft);
+            border-left: 4px solid #3b82f6;
+        }
+
+        .risque-selector-label {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .risque-select-dropdown {
+            border: 2px solid #e2e8f0;
+            border-radius: var(--border-radius-md);
+            padding: 0.75rem 1rem;
+            font-weight: 500;
+            width: 100%;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .risque-select-dropdown:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .risque-option-group {
+            font-weight: 600;
+            color: #475569;
+            background: #f8fafc;
+        }
+
+        .risque-option {
+            padding-left: 1.5rem;
+            color: #1e293b;
+        }
+
+        .risque-option-archived {
+            color: #94a3b8;
+            font-style: italic;
+        }
+
+        /* ===== STYLE MATRICE CONNECTÉE CLASSIQUE - MODIFIÉ ===== */
+        .matrice-connectee-container {
+            background: white;
+            border-radius: var(--border-radius-md);
+            box-shadow: var(--shadow-soft);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 1rem;
+        }
+
+        .matrice-connectee {
+            font-size: 0.75rem;
+            line-height: 1.2;
+        }
+
+        .matrice-connectee-grid {
+            display: grid;
+            grid-template-columns: 60px repeat(5, 1fr);
+            gap: 1px;
+            background: #e2e8f0;
+            border: 1px solid #e2e8f0;
+        }
+
+        .matrice-connectee-cell {
+            background: white;
+            padding: 4px 2px;
+            text-align: center;
+            font-weight: 600;
+            min-height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .matrice-connectee-cell:hover {
+            transform: scale(1.05);
+            z-index: 2;
+        }
+
+        .matrice-connectee-header {
+            background: #4a5568;
+            color: white;
+            font-size: 0.7rem;
+            font-weight: bold;
+        }
+
+        .matrice-connectee-side {
+            background: #f7fafc;
+            color: #4a5568;
+            font-weight: bold;
+            font-size: 0.7rem;
+        }
+
+        .matrice-connectee-faible {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .matrice-connectee-moyen {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .matrice-connectee-eleve {
+            background: #fecaca;
+            color: #991b1b;
+        }
+
+        .matrice-connectee-critique {
+            background: #fecaca; /* Remplacé le gris par du rouge */
+            color: #991b1b;
+        }
+
+        .matrice-connectee-active {
+            box-shadow: 0 0 0 2px #3b82f6;
+            position: relative;
+            z-index: 10;
+        }
+
+        .matrice-connectee-active::after {
+            content: "✓";
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #3b82f6;
+            color: white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Légende compacte */
+        .matrice-connectee-legend {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 8px;
+            font-size: 0.65rem;
+            padding: 4px;
+        }
+
+        .matrice-connectee-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .matrice-connectee-legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+        }
+
+        /* Style pour les badges de cotation en ligne */
+        .cotation-badges-container {
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            border-radius: var(--border-radius-md);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        .cotation-badge-item {
+            text-align: center;
+            padding: 1rem;
+            border-radius: var(--border-radius-md);
+            background: white;
+            box-shadow: var(--shadow-soft);
+            transition: all 0.3s ease;
+        }
+
+        .cotation-badge-item:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+
+        .cotation-badge-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            line-height: 1;
+            margin-bottom: 0.5rem;
+        }
+
+        .cotation-badge-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+        }
+
+        .cotation-badge-description {
+            font-size: 0.75rem;
+            color: #94a3b8;
+            min-height: 40px;
+        }
+
+        /* Style pour les onglets */
+        .evaluation-tabs-container {
+            background: white;
+            border-radius: var(--border-radius-lg);
+            padding: 0;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-soft);
+            overflow: hidden;
+        }
+
+        .evaluation-tabs-nav {
+            display: flex;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .evaluation-tab {
+            padding: 1.25rem 2rem;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .evaluation-tab:hover {
+            color: #475569;
+            background: white;
+        }
+
+        .evaluation-tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            background: white;
+        }
+
+        .evaluation-tab-content {
+            display: none;
+            padding: 2rem;
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        .evaluation-tab-content.active {
+            display: block;
+        }
+
+        /* Style pour la fiche du risque */
+        .fiche-risque-section {
+            margin-bottom: 2rem;
+        }
+
+        .fiche-risque-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .fiche-info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+        }
+
+        .fiche-info-card {
+            background: #f8fafc;
+            border-radius: var(--border-radius-md);
+            padding: 1.5rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .fiche-info-label {
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .fiche-info-value {
+            font-weight: 500;
+            color: #1e293b;
+            font-size: 1rem;
+        }
+
+        /* Guide d'échelle */
+        .guide-echelle-container {
+            background: white;
+            border-radius: var(--border-radius-md);
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-soft);
+            border-left: 4px solid #10b981;
+        }
+
+        .guide-echelle-title {
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .guide-echelle-item {
+            padding: 0.75rem;
+            border-left: 3px solid;
+            margin-bottom: 0.5rem;
+            background: #f8fafc;
+            border-radius: 0 var(--border-radius-md) var(--border-radius-md) 0;
+        }
+
+        /* Matrice de priorisation */
+        .matrice-priorisation-grid {
+            display: grid;
+            grid-template-columns: 80px repeat(5, 1fr);
+            gap: 1px;
+            background: #e2e8f0;
+            border: 1px solid #e2e8f0;
+        }
+
+        .matrice-priorisation-cell {
+            background: white;
+            padding: 6px 3px;
+            text-align: center;
+            font-weight: 600;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .matrice-priorisation-active {
+            box-shadow: 0 0 0 2px #3b82f6;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Style pour les boutons de navigation globale */
+        .navigation-globale-btn {
+            transition: all 0.3s ease;
+            opacity: 0.8;
+        }
+
+        .navigation-globale-btn:hover {
+            opacity: 1;
+            transform: translateY(-2px);
+        }
+
+        /* Correction de la visibilité du texte dans la carte métrique */
+        .evaluation-metric-card * {
+            color: white !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid py-4 evaluation-main-content">
+        <div class="row">
+            <div class="col-12">
+                <!-- En-tête -->
+                <div class="evaluation-header-section">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h1 class="display-5 fw-bold">
+                                <i class="fas fa-chart-line me-3"></i>
+                                Évaluation Triphasée du Risque
+                            </h1>
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <span class="evaluation-risk-badge">
+                                    <i class="fas fa-hashtag me-2"></i>{{ risque.reference }}
+                                </span>
+                                <span class="evaluation-risk-badge">
+                                    <i class="fas fa-map me-2"></i>{{ risque.cartographie.nom }}
+                                </span>
+                                <span class="evaluation-risk-badge">
+                                    <i class="fas fa-tag me-2"></i>{{ risque.categorie }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="evaluation-metric-card evaluation-card-white">
+                                <div class="evaluation-metric-value">{{ evaluation_en_cours.score_risque or 0 }}</div>
+                                <small>Score Actuel</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sélecteur de risques de la cartographie -->
+                <div class="risque-selector-container">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <label class="risque-selector-label">
+                                <i class="fas fa-list-ul"></i>
+                                Sélectionner un autre risque de la cartographie "{{ risque.cartographie.nom }}"
+                            </label>
+                            <select class="risque-select-dropdown" id="risqueSelector" onchange="naviguerVersRisque(this.value)">
+                                <option value="">Choisir un risque...</option>
+                                
+                                <!-- Risques actifs -->
+                                <optgroup label="Risques Actifs" class="risque-option-group">
+                                    {% for autre_risque in risques_cartographie %}
+                                        {% if not autre_risque.is_archived %}
+                                            <option value="{{ autre_risque.id }}" 
+                                                    {% if autre_risque.id == risque.id %}selected{% endif %}
+                                                    class="risque-option">
+                                                {{ autre_risque.reference }} - {{ autre_risque.intitule }}
+                                                {% if autre_risque.evaluations %}
+                                                    {% set derniere_eval = autre_risque.evaluations|sort(attribute='created_at', reverse=true)|first %}
+                                                    - {{ derniere_eval.niveau_risque }} ({{ derniere_eval.score_risque }})
+                                                {% else %}
+                                                    - Non évalué
+                                                {% endif %}
+                                            </option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </optgroup>
+                                
+                                <!-- Risques archivés -->
+                                {% set risques_archives = risques_cartographie|selectattr("is_archived")|list %}
+                                {% if risques_archives %}
+                                <optgroup label="Risques Archivés" class="risque-option-group">
+                                    {% for risque_archive in risques_archives %}
+                                        <option value="{{ risque_archive.id }}" 
+                                                class="risque-option risque-option-archived">
+                                            {{ risque_archive.reference }} - {{ risque_archive.intitule }} (Archivé)
+                                        </option>
+                                    {% endfor %}
+                                </optgroup>
+                                {% endif %}
+                            </select>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" 
+                                   class="btn btn-outline-primary">
+                                    <i class="fas fa-map me-2"></i>
+                                    Vue Cartographie
+                                </a>
+                                <a href="{{ url_for('nouveau_risque', cartographie_id=risque.cartographie_id) }}" 
+                                   class="btn btn-success">
+                                    <i class="fas fa-plus me-2"></i>
+                                    Nouveau Risque
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation des phases -->
+                <div class="evaluation-phase-navigation">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="evaluation-nav-phase {% if phase_actuelle == 'phase1' %}active{% elif phase_actuelle in ['phase2','phase3','termine'] %}completed{% endif %}" 
+                                 data-phase="phase1">
+                                <i class="fas fa-clipboard-check fa-2x mb-2"></i>
+                                <h6>Phase 1</h6>
+                                <small>Pré-évaluation</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="evaluation-nav-phase {% if phase_actuelle == 'phase2' %}active{% elif phase_actuelle in ['phase3','termine'] %}completed{% endif %}" 
+                                 data-phase="phase2">
+                                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                                <h6>Phase 2</h6>
+                                <small>Validation</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="evaluation-nav-phase {% if phase_actuelle == 'phase3' %}active{% elif phase_actuelle == 'termine' %}completed{% endif %}" 
+                                 data-phase="phase3">
+                                <i class="fas fa-flag-checkered fa-2x mb-2"></i>
+                                <h6>Phase 3</h6>
+                                <small>Confirmation</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Messages flash -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                <i class="fas fa-{{ 'exclamation-triangle' if category == 'danger' else 'check-circle' }} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Onglets d'évaluation -->
+                <div class="evaluation-tabs-container">
+                    <div class="evaluation-tabs-nav">
+                        <div class="evaluation-tab active" data-tab="evaluation">
+                            <i class="fas fa-clipboard-list"></i>
+                            Évaluation
+                        </div>
+                        <div class="evaluation-tab" data-tab="matrices">
+                            <i class="fas fa-th-large"></i>
+                            Matrices de Cotation
+                        </div>
+                        <div class="evaluation-tab" data-tab="fiche">
+                            <i class="fas fa-file-alt"></i>
+                            Fiche du Risque
+                        </div>
+                    </div>
+
+                    <!-- Contenu de l'onglet Évaluation -->
+                    <div class="evaluation-tab-content active" id="tab-evaluation">
+                        <!-- Formulaire principal -->
+                        <form method="POST" action="{{ url_for('evaluer_risque_triphase', id=risque.id) }}">
+                            {{ form.hidden_tag() }}
+                            
+                            <!-- PHASE 1 - Pré-évaluation -->
+                            <div class="evaluation-phase-content {% if phase_actuelle == 'phase1' %}active{% endif %}" id="phase1">
+                                <div class="row">
+                                    <div class="col-lg-8">
+                                        <div class="evaluation-form-card">
+                                            <h4 class="mb-4">
+                                                <i class="fas fa-clipboard-check text-primary me-2"></i>
+                                                Phase 1 - Pré-évaluation
+                                            </h4>
+                                            
+                                            <!-- Guide d'échelle -->
+                                            <div class="guide-echelle-container mb-4">
+                                                <h6 class="guide-echelle-title">
+                                                    <i class="fas fa-info-circle"></i>
+                                                    Guide d'Échelle de Cotation
+                                                </h6>
+                                                <div class="row">
+                                                    <div class="col-md-4">
+                                                        <div class="guide-echelle-item" style="border-left-color: #ef4444;">
+                                                            <strong>Impact</strong>
+                                                            <div class="evaluation-help-text">
+                                                                1=Négligeable, 2=Mineur, 3=Modéré, 4=Important, 5=Critique
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="guide-echelle-item" style="border-left-color: #f59e0b;">
+                                                            <strong>Probabilité</strong>
+                                                            <div class="evaluation-help-text">
+                                                                1=Très rare, 2=Rare, 3=Possible, 4=Probable, 5=Très probable
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <div class="guide-echelle-item" style="border-left-color: #10b981;">
+                                                            <strong>Maîtrise</strong>
+                                                            <div class="evaluation-help-text">
+                                                                1=Insuffisant, 2=Partiel, 3=Adéquat, 4=Bon, 5=Excellent
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Référent pré-évaluation</label>
+                                                    {{ form.referent_pre_evaluation_id(class="form-select evaluation-form-select") }}
+                                                </div>
+                                                
+                                                <!-- Badges de cotation en ligne -->
+                                                <div class="col-12">
+                                                    <div class="cotation-badges-container">
+                                                        <div class="row g-3">
+                                                            <!-- Impact -->
+                                                            <div class="col-md-4">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-bullseye me-2"></i>Impact
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-primary" id="impactBadgeValue">-</div>
+                                                                    {{ form.impact_pre(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description" id="impactBadgeDescription">
+                                                                        Sélectionnez l'impact
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Probabilité -->
+                                                            <div class="col-md-4">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-chart-line me-2"></i>Probabilité
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-warning" id="probabiliteBadgeValue">-</div>
+                                                                    {{ form.probabilite_pre(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description" id="probabiliteBadgeDescription">
+                                                                        Sélectionnez la probabilité
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Niveau de maîtrise -->
+                                                            <div class="col-md-4">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-shield-alt me-2"></i>Niveau de Maîtrise
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-info" id="maitriseBadgeValue">-</div>
+                                                                    {{ form.niveau_maitrise_pre(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description" id="maitriseBadgeDescription">
+                                                                        Sélectionnez le niveau de maîtrise
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Commentaire</label>
+                                                    {{ form.commentaire_pre_evaluation(class="form-control", rows="4", placeholder="Observations, contexte, éléments particuliers...") }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-lg-4">
+                                        <div class="evaluation-score-card">
+                                            <h5 class="mb-3">
+                                                <i class="fas fa-calculator me-2"></i>
+                                                Score Calculé
+                                            </h5>
+                                            <div class="evaluation-score-value" id="scoreValue1">0</div>
+                                            <div class="evaluation-risk-level" id="niveauRisque1">
+                                                Non calculé
+                                            </div>
+                                            <div class="mt-3">
+                                                <small>Impact: <span id="impactValue1" class="fw-bold">-</span></small><br>
+                                                <small>Probabilité: <span id="probabiliteValue1" class="fw-bold">-</span></small><br>
+                                                <small>Maîtrise: <span id="maitriseValue1" class="fw-bold">-</span></small>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Matrice de cotation connectée -->
+                                        <div class="matrice-connectee-container mt-4">
+                                            <div class="card">
+                                                <div class="card-header bg-light py-2">
+                                                    <h6 class="mb-0 fs-6">
+                                                        <i class="fas fa-table me-2"></i>
+                                                        Matrice de Cotation (Impact × Probabilité)
+                                                    </h6>
+                                                </div>
+                                                <div class="card-body p-2">
+                                                    <div class="matrice-connectee" id="matriceConnecteePhase1">
+                                                        <!-- La matrice sera générée dynamiquement en JavaScript -->
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="text-center mt-3">
+                                            <button type="submit" name="submit_phase1" value="true" 
+                                                    class="btn btn-primary evaluation-btn-phase w-100">
+                                                <i class="fas fa-save me-2"></i>
+                                                Enregistrer la Pré-évaluation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PHASE 2 - Validation -->
+                            <div class="evaluation-phase-content {% if phase_actuelle == 'phase2' %}active{% endif %}" id="phase2">
+                                <div class="row">
+                                    <div class="col-lg-8">
+                                        <div class="evaluation-form-card">
+                                            <h4 class="mb-4">
+                                                <i class="fas fa-check-circle text-warning me-2"></i>
+                                                Phase 2 - Validation
+                                            </h4>
+                                            
+                                            {% if evaluation_en_cours %}
+                                            <div class="alert alert-info">
+                                                <h6>
+                                                    <i class="fas fa-info-circle me-2"></i>
+                                                    Pré-évaluation enregistrée
+                                                </h6>
+                                                <div class="row mt-2">
+                                                    <div class="col-md-4">
+                                                        <strong>Impact:</strong> {{ evaluation_en_cours.impact_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Probabilité:</strong> {{ evaluation_en_cours.probabilite_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Maîtrise:</strong> {{ evaluation_en_cours.niveau_maitrise_pre }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                            
+                                            <div class="row g-3">
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Statut de validation</label>
+                                                    {{ form.statut_validation(class="form-select evaluation-form-select") }}
+                                                </div>
+                                                
+                                                <!-- Badges de cotation pour la validation -->
+                                                <div class="col-12">
+                                                    <div class="cotation-badges-container">
+                                                        <div class="row g-3">
+                                                            <!-- Impact validation -->
+                                                            <div class="col-md-6">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-bullseye me-2"></i>Impact (validation)
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-primary" id="impactValBadgeValue">-</div>
+                                                                    {{ form.impact_val(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description">
+                                                                        0 = Conserver la valeur précédente
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Probabilité validation -->
+                                                            <div class="col-md-6">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-chart-line me-2"></i>Probabilité (validation)
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-warning" id="probabiliteValBadgeValue">-</div>
+                                                                    {{ form.probabilite_val(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description">
+                                                                        0 = Conserver la valeur précédente
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Commentaire de validation</label>
+                                                    {{ form.commentaire_validation(class="form-control", rows="4", placeholder="Justification de la validation, ajustements...") }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-lg-4">
+                                        <div class="evaluation-score-card">
+                                            <h5 class="mb-3">
+                                                <i class="fas fa-chart-bar me-2"></i>
+                                                Score Final
+                                            </h5>
+                                            <div class="evaluation-score-value" id="scoreValue2">{{ evaluation_en_cours.score_risque if evaluation_en_cours else 0 }}</div>
+                                            <div class="evaluation-risk-level">
+                                                {{ evaluation_en_cours.niveau_risque if evaluation_en_cours else 'Non calculé' }}
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="text-center">
+                                            <button type="submit" name="submit_phase2" value="true" 
+                                                    class="btn btn-warning evaluation-btn-phase w-100">
+                                                <i class="fas fa-check-circle me-2"></i>
+                                                Valider l'Évaluation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- PHASE 3 - Confirmation -->
+                            <div class="evaluation-phase-content {% if phase_actuelle == 'phase3' %}active{% endif %}" id="phase3">
+                                <div class="row">
+                                    <div class="col-lg-8">
+                                        <div class="evaluation-form-card">
+                                            <h4 class="mb-4">
+                                                <i class="fas fa-flag-checkered text-success me-2"></i>
+                                                Phase 3 - Confirmation Finale
+                                            </h4>
+                                            
+                                            {% if evaluation_en_cours and evaluation_en_cours.date_validation %}
+                                            <div class="alert alert-success">
+                                                <h6>
+                                                    <i class="fas fa-check-double me-2"></i>
+                                                    Évaluation Validée
+                                                </h6>
+                                                <div class="row mt-2">
+                                                    <div class="col-md-4">
+                                                        <strong>Impact:</strong> {{ evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Probabilité:</strong> {{ evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre }}
+                                                    </div>
+                                                    <div class="col-md-4">
+                                                        <strong>Maîtrise:</strong> {{ evaluation_en_cours.niveau_maitrise_pre }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {% endif %}
+                                            
+                                            <div class="row g-3">
+                                                <!-- Badges de cotation pour la confirmation -->
+                                                <div class="col-12">
+                                                    <div class="cotation-badges-container">
+                                                        <div class="row g-3">
+                                                            <!-- Impact confirmation -->
+                                                            <div class="col-md-6">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-bullseye me-2"></i>Impact (confirmation)
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-primary" id="impactConfBadgeValue">-</div>
+                                                                    {{ form.impact_conf(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description">
+                                                                        0 = Conserver la valeur validée
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                            <!-- Probabilité confirmation -->
+                                                            <div class="col-md-6">
+                                                                <div class="cotation-badge-item">
+                                                                    <div class="cotation-badge-label">
+                                                                        <i class="fas fa-chart-line me-2"></i>Probabilité (confirmation)
+                                                                    </div>
+                                                                    <div class="cotation-badge-value text-warning" id="probabiliteConfBadgeValue">-</div>
+                                                                    {{ form.probabilite_conf(class="form-select evaluation-form-select text-center") }}
+                                                                    <div class="cotation-badge-description">
+                                                                        0 = Conserver la valeur validée
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Commentaire final</label>
+                                                    {{ form.commentaire_confirmation(class="form-control", rows="3", placeholder="Observations finales, recommandations...") }}
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Nom de la campagne</label>
+                                                    {{ form.campagne_nom(class="form-control", placeholder="Ex: Campagne d'évaluation Q1 2024") }}
+                                                </div>
+                                                
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Date début</label>
+                                                    {{ form.campagne_date_debut(class="form-control", type="date") }}
+                                                </div>
+                                                
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold">Date fin</label>
+                                                    {{ form.campagne_date_fin(class="form-control", type="date") }}
+                                                </div>
+                                                
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold">Objectif campagne</label>
+                                                    {{ form.campagne_objectif(class="form-control", rows="3", placeholder="Objectifs spécifiques de cette campagne d'évaluation...") }}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="col-lg-4">
+                                        <div class="evaluation-score-card">
+                                            <h5 class="mb-3">
+                                                <i class="fas fa-trophy me-2"></i>
+                                                Score Confirmé
+                                            </h5>
+                                            <div class="evaluation-score-value">{{ evaluation_en_cours.score_risque if evaluation_en_cours else 0 }}</div>
+                                            <div class="evaluation-risk-level">
+                                                {{ evaluation_en_cours.niveau_risque if evaluation_en_cours else 'Non calculé' }}
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="text-center">
+                                            <button type="submit" name="submit_phase3" value="true" 
+                                                    class="btn btn-success evaluation-btn-phase w-100">
+                                                <i class="fas fa-flag-checkered me-2"></i>
+                                                Confirmer l'Évaluation
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+
+                        <!-- Section d'achèvement -->
+                        {% if phase_actuelle == 'termine' and evaluation_en_cours %}
+                        <div class="evaluation-phase-content active" id="phaseComplete">
+                            <div class="evaluation-completion-section">
+                                <i class="fas fa-trophy fa-4x mb-4"></i>
+                                <h2 class="fw-bold">Évaluation Terminée !</h2>
+                                <p class="lead mb-4">L'évaluation du risque a été complétée avec succès.</p>
+                                
+                                <div class="row justify-content-center">
+                                    <div class="col-md-6">
+                                        <div class="card evaluation-card-white">
+                                            <div class="card-body">
+                                                <h5 class="card-title">
+                                                    <i class="fas fa-chart-pie me-2"></i>
+                                                    Résultat Final
+                                                </h5>
+                                                <div class="row text-center">
+                                                    <div class="col-4">
+                                                        <div class="evaluation-metric-value text-primary">
+                                                            {{ evaluation_en_cours.impact_conf or evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre }}
+                                                        </div>
+                                                        <small>Impact</small>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="evaluation-metric-value text-warning">
+                                                            {{ evaluation_en_cours.probabilite_conf or evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre }}
+                                                        </div>
+                                                        <small>Probabilité</small>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <div class="evaluation-metric-value text-success">
+                                                            {{ evaluation_en_cours.score_risque }}
+                                                        </div>
+                                                        <small>Score</small>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center mt-3">
+                                                    {% set niveau_couleur = 'evaluation-bg-success' if evaluation_en_cours.niveau_risque == 'Faible' else 'evaluation-bg-warning' if evaluation_en_cours.niveau_risque == 'Moyen' else 'evaluation-bg-danger' if evaluation_en_cours.niveau_risque == 'Élevé' else 'evaluation-bg-dark' %}
+                                                    <span class="evaluation-risk-level {{ niveau_couleur }}">
+                                                        {{ evaluation_en_cours.niveau_risque }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-4">
+                                    <a href="{{ url_for('detail_risque', id=risque.id) }}" class="btn btn-light evaluation-btn-phase me-3">
+                                        <i class="fas fa-file-alt me-2"></i>
+                                        Détail du Risque
+                                    </a>
+                                    <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" class="btn btn-outline-light evaluation-btn-phase">
+                                        <i class="fas fa-map me-2"></i>
+                                        Retour Cartographie
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Contenu de l'onglet Matrices de Cotation -->
+                    <div class="evaluation-tab-content" id="tab-matrices">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="matrice-connectee-container">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-table me-2"></i>
+                                                Matrice de Cotation Classique
+                                                <small class="text-muted">(Impact × Probabilité) - PROBABILITÉS EN BAS</small>
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="matrice-connectee" id="matriceClassiqueComplete">
+                                                <!-- Matrice classique complète - SENS RENVERSÉ -->
+                                            </div>
+                                            <div class="mt-3">
+                                                <p class="small text-muted mb-2">
+                                                    <strong>Légende :</strong> Cette matrice montre le score de risque calculé à partir de l'impact et de la probabilité.
+                                                </p>
+                                                <p class="small text-muted mb-0">
+                                                    <strong>Utilisation :</strong> Cliquez sur une case pour définir la cotation.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <div class="matrice-connectee-container">
+                                    <div class="card">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-sort-amount-down me-2"></i>
+                                                Matrice de Priorisation
+                                                <small class="text-muted">(Impact × Niveau de Maîtrise)</small>
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="matrice-connectee">
+                                                <div class="matrice-priorisation-grid">
+                                                    <!-- En-têtes - SENS RENVERSÉ -->
+                                                    <div class="matrice-connectee-cell matrice-connectee-header"></div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-header">1<br>Négligeable</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-header">2<br>Mineur</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-header">3<br>Modéré</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-header">4<br>Important</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-header">5<br>Critique</div>
+                                                    
+                                                    <!-- Lignes - PROBABILITÉS EN BAS -->
+                                                    <div class="matrice-connectee-cell matrice-connectee-side">1<br>Très rare</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    
+                                                    <div class="matrice-connectee-cell matrice-connectee-side">2<br>Rare</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-moyen">Moyen</div>
+                                                    
+                                                    <div class="matrice-connectee-cell matrice-connectee-side">3<br>Possible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-moyen">Moyen</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-eleve">Élevé</div>
+                                                    
+                                                    <div class="matrice-connectee-cell matrice-connectee-side">4<br>Probable</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-moyen">Moyen</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-eleve">Élevé</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-critique">Critique</div>
+                                                    
+                                                    <div class="matrice-connectee-cell matrice-connectee-side">5<br>Très probable</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-faible">Faible</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-moyen">Moyen</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-eleve">Élevé</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-critique">Critique</div>
+                                                    <div class="matrice-connectee-cell matrice-connectee-critique">Critique</div>
+                                                </div>
+                                            </div>
+                                            <div class="matrice-connectee-legend">
+                                                <div class="matrice-connectee-legend-item">
+                                                    <div class="matrice-connectee-legend-color matrice-connectee-faible"></div>
+                                                    <span>Priorité Faible</span>
+                                                </div>
+                                                <div class="matrice-connectee-legend-item">
+                                                    <div class="matrice-connectee-legend-color matrice-connectee-moyen"></div>
+                                                    <span>Priorité Moyenne</span>
+                                                </div>
+                                                <div class="matrice-connectee-legend-item">
+                                                    <div class="matrice-connectee-legend-color matrice-connectee-eleve"></div>
+                                                    <span>Priorité Élevée</span>
+                                                </div>
+                                                <div class="matrice-connectee-legend-item">
+                                                    <div class="matrice-connectee-legend-color matrice-connectee-critique"></div>
+                                                    <span>Priorité Critique</span>
+                                                </div>
+                                            </div>
+                                            <div class="mt-3">
+                                                <p class="small text-muted mb-2">
+                                                    <strong>Légende :</strong> Cette matrice aide à prioriser les actions en fonction de l'impact et du niveau de maîtrise existant.
+                                                </p>
+                                                <p class="small text-muted mb-0">
+                                                    <strong>Utilisation :</strong> Les zones critiques nécessitent une attention immédiate.
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Guide complet des échelles -->
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="guide-echelle-container">
+                                    <h6 class="guide-echelle-title">
+                                        <i class="fas fa-book me-2"></i>
+                                        Guide Complet des Échelles de Cotation
+                                    </h6>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <h6 class="fw-bold text-primary">Échelle d'Impact</h6>
+                                            <div class="guide-echelle-item" style="border-left-color: #ef4444;">
+                                                <strong>1 - Négligeable</strong>
+                                                <div class="evaluation-help-text">Impact minime sur les objectifs, pertes < 1%</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #f59e0b;">
+                                                <strong>2 - Mineur</strong>
+                                                <div class="evaluation-help-text">Impact limité, pertes 1-5%, délais mineurs</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #eab308;">
+                                                <strong>3 - Modéré</strong>
+                                                <div class="evaluation-help-text">Impact significatif, pertes 5-15%, retards importants</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #f97316;">
+                                                <strong>4 - Important</strong>
+                                                <div class="evaluation-help-text">Impact majeur, pertes 15-30%, arrêt temporaire</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #dc2626;">
+                                                <strong>5 - Critique</strong>
+                                                <div class="evaluation-help-text">Impact catastrophique, pertes > 30%, arrêt prolongé</div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-4">
+                                            <h6 class="fw-bold text-warning">Échelle de Probabilité</h6>
+                                            <div class="guide-echelle-item" style="border-left-color: #10b981;">
+                                                <strong>1 - Très rare</strong>
+                                                <div class="evaluation-help-text">Moins d'une fois par an, événement exceptionnel</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #22c55e;">
+                                                <strong>2 - Rare</strong>
+                                                <div class="evaluation-help-text">Une fois par an, événement peu fréquent</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #84cc16;">
+                                                <strong>3 - Possible</strong>
+                                                <div class="evaluation-help-text">Plusieurs fois par an, événement occasionnel</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #eab308;">
+                                                <strong>4 - Probable</strong>
+                                                <div class="evaluation-help-text">Une fois par mois, événement régulier</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #f97316;">
+                                                <strong>5 - Très probable</strong>
+                                                <div class="evaluation-help-text">Une fois par semaine ou plus, événement fréquent</div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="col-md-4">
+                                            <h6 class="fw-bold text-info">Échelle de Maîtrise</h6>
+                                            <div class="guide-echelle-item" style="border-left-color: #dc2626;">
+                                                <strong>1 - Insuffisant</strong>
+                                                <div class="evaluation-help-text">Contrôles inexistants ou totalement inefficaces</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #f97316;">
+                                                <strong>2 - Partiel</strong>
+                                                <div class="evaluation-help-text">Contrôles basiques, couverture limitée, efficacité partielle</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #eab308;">
+                                                <strong>3 - Adéquat</strong>
+                                                <div class="evaluation-help-text">Contrôles standard, couverture acceptable, généralement efficaces</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #84cc16;">
+                                                <strong>4 - Bon</strong>
+                                                <div class="evaluation-help-text">Contrôles robustes, couverture étendue, efficacité démontrée</div>
+                                            </div>
+                                            <div class="guide-echelle-item" style="border-left-color: #10b981;">
+                                                <strong>5 - Excellent</strong>
+                                                <div class="evaluation-help-text">Contrôles optimisés, couverture complète, efficacité excellente</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contenu de l'onglet Fiche du Risque -->
+                    <div class="evaluation-tab-content" id="tab-fiche">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="evaluation-form-card">
+                                    <h4 class="mb-4">
+                                        <i class="fas fa-file-alt text-info me-2"></i>
+                                        Fiche du Risque : {{ risque.reference }}
+                                    </h4>
+                                    
+                                    <!-- Informations générales -->
+                                    <div class="fiche-risque-section">
+                                        <h5 class="fiche-risque-title">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Informations Générales
+                                        </h5>
+                                        <div class="fiche-info-grid">
+                                            <div class="fiche-info-card">
+                                                <div class="fiche-info-label">Référence</div>
+                                                <div class="fiche-info-value">{{ risque.reference }}</div>
+                                            </div>
+                                            
+                                            <div class="fiche-info-card">
+                                                <div class="fiche-info-label">Intitulé</div>
+                                                <div class="fiche-info-value">{{ risque.intitule }}</div>
+                                            </div>
+                                            
+                                            <div class="fiche-info-card">
+                                                <div class="fiche-info-label">Catégorie</div>
+                                                <div class="fiche-info-value">
+                                                    <span class="badge bg-secondary">{{ risque.categorie or 'Non classé' }}</span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="fiche-info-card">
+                                                <div class="fiche-info-label">Type de risque</div>
+                                                <div class="fiche-info-value">{{ risque.type_risque or 'Non spécifié' }}</div>
+                                            </div>
+                                            
+                                            <div class="fiche-info-card">
+                                                <div class="fiche-info-label">Processus concerné</div>
+                                                <div class="fiche-info-value">{{ risque.processus_concerne or 'Non spécifié' }}</div>
+                                            </div>
+                                            
+                                            <div class="fiche-info-card">
+                                                <div class="fiche-info-label">Cartographie</div>
+                                                <div class="fiche-info-value">
+                                                    <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" class="text-decoration-none">
+                                                        {{ risque.cartographie.nom }}
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Description et analyse -->
+                                    <div class="fiche-risque-section">
+                                        <h5 class="fiche-risque-title">
+                                            <i class="fas fa-search me-2"></i>
+                                            Analyse du Risque
+                                        </h5>
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <div class="fiche-info-card">
+                                                    <div class="fiche-info-label">Description</div>
+                                                    <div class="fiche-info-value">{{ risque.description or 'Non renseignée' }}</div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-6 mb-3">
+                                                <div class="fiche-info-card">
+                                                    <div class="fiche-info-label">Cause racine</div>
+                                                    <div class="fiche-info-value">{{ risque.cause_racine or 'Non renseignée' }}</div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-12">
+                                                <div class="fiche-info-card">
+                                                    <div class="fiche-info-label">Conséquences</div>
+                                                    <div class="fiche-info-value">{{ risque.consequences or 'Non renseignées' }}</div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Évaluation en cours -->
+                                    <div class="fiche-risque-section">
+                                        <h5 class="fiche-risque-title">
+                                            <i class="fas fa-chart-bar me-2"></i>
+                                            Évaluation en Cours
+                                        </h5>
+                                        {% if evaluation_en_cours %}
+                                        <div class="row">
+                                            <div class="col-md-4">
+                                                <div class="text-center p-3 border rounded">
+                                                    <div class="fiche-info-label">Impact</div>
+                                                    <div class="evaluation-metric-value text-primary">
+                                                        {{ evaluation_en_cours.impact_conf or evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre or 0 }}
+                                                    </div>
+                                                    <div class="evaluation-help-text">
+                                                        {% set impact_val = evaluation_en_cours.impact_conf or evaluation_en_cours.impact_val or evaluation_en_cours.impact_pre %}
+                                                        {{ get_niveau_impact(impact_val) if impact_val else 'Non évalué' }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-4">
+                                                <div class="text-center p-3 border rounded">
+                                                    <div class="fiche-info-label">Probabilité</div>
+                                                    <div class="evaluation-metric-value text-warning">
+                                                        {{ evaluation_en_cours.probabilite_conf or evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre or 0 }}
+                                                    </div>
+                                                    <div class="evaluation-help-text">
+                                                        {% set prob_val = evaluation_en_cours.probabilite_conf or evaluation_en_cours.probabilite_val or evaluation_en_cours.probabilite_pre %}
+                                                        {{ get_niveau_probabilite(prob_val) if prob_val else 'Non évalué' }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-md-4">
+                                                <div class="text-center p-3 border rounded">
+                                                    <div class="fiche-info-label">Niveau de Maîtrise</div>
+                                                    <div class="evaluation-metric-value text-info">
+                                                        {{ evaluation_en_cours.niveau_maitrise_pre or 0 }}
+                                                    </div>
+                                                    <div class="evaluation-help-text">
+                                                        {% set maitrise_val = evaluation_en_cours.niveau_maitrise_pre %}
+                                                        {{ get_niveau_maitrise(maitrise_val) if maitrise_val else 'Non évalué' }}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="col-12 mt-3">
+                                                <div class="text-center">
+                                                    <div class="evaluation-score-value">{{ evaluation_en_cours.score_risque or 0 }}</div>
+                                                    {% set niveau_couleur = 'evaluation-bg-success' if evaluation_en_cours.niveau_risque == 'Faible' else 'evaluation-bg-warning' if evaluation_en_cours.niveau_risque == 'Moyen' else 'evaluation-bg-danger' if evaluation_en_cours.niveau_risque == 'Élevé' else 'evaluation-bg-dark' %}
+                                                    <span class="evaluation-risk-level {{ niveau_couleur }}">
+                                                        {{ evaluation_en_cours.niveau_risque or 'Non calculé' }}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        {% else %}
+                                        <div class="alert alert-info text-center">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Aucune évaluation en cours pour ce risque.
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    
+                                    <!-- Historique des évaluations -->
+                                    <div class="fiche-risque-section">
+                                        <h5 class="fiche-risque-title">
+                                            <i class="fas fa-history me-2"></i>
+                                            Historique des Évaluations
+                                        </h5>
+                                        {% if risque.evaluations %}
+                                        <div class="table-responsive">
+                                            <table class="table table-sm table-striped">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Date</th>
+                                                        <th>Phase</th>
+                                                        <th>Impact</th>
+                                                        <th>Probabilité</th>
+                                                        <th>Maîtrise</th>
+                                                        <th>Score</th>
+                                                        <th>Niveau</th>
+                                                        <th>Évaluateur</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {% for eval in risque.evaluations|sort(attribute='created_at', reverse=true) %}
+                                                    <tr>
+                                                        <td>{{ eval.created_at.strftime('%d/%m/%Y') }}</td>
+                                                        <td>
+                                                            {% if eval.date_confirmation %}
+                                                                <span class="badge bg-success">Confirmée</span>
+                                                            {% elif eval.date_validation %}
+                                                                <span class="badge bg-warning">Validée</span>
+                                                            {% else %}
+                                                                <span class="badge bg-info">Pré-évaluation</span>
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>{{ eval.impact_conf or eval.impact_val or eval.impact_pre or '-' }}</td>
+                                                        <td>{{ eval.probabilite_conf or eval.probabilite_val or eval.probabilite_pre or '-' }}</td>
+                                                        <td>{{ eval.niveau_maitrise_pre or '-' }}</td>
+                                                        <td><strong>{{ eval.score_risque or '-' }}</strong></td>
+                                                        <td>
+                                                            {% if eval.niveau_risque %}
+                                                                {% set couleur = 'success' if eval.niveau_risque == 'Faible' else 'warning' if eval.niveau_risque == 'Moyen' else 'danger' if eval.niveau_risque == 'Élevé' else 'dark' %}
+                                                                <span class="badge bg-{{ couleur }}">{{ eval.niveau_risque }}</span>
+                                                            {% else %}
+                                                                -
+                                                            {% endif %}
+                                                        </td>
+                                                        <td>{{ eval.evaluateur.username if eval.evaluateur else 'Système' }}</td>
+                                                    </tr>
+                                                    {% endfor %}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        {% else %}
+                                        <div class="alert alert-info text-center">
+                                            <i class="fas fa-info-circle me-2"></i>
+                                            Aucun historique d'évaluation disponible.
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Navigation globale -->
+                <div class="container py-4">
+                    <div class="row justify-content-center">
+                        <div class="col-auto">
+                            <a href="{{ url_for('detail_risque', id=risque.id) }}" 
+                               class="btn btn-outline-secondary me-2 navigation-globale-btn"
+                               style="opacity: 0.8; transition: all 0.3s ease;">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Retour au Risque
+                            </a>
+                            <a href="{{ url_for('detail_cartographie', id=risque.cartographie_id) }}" 
+                               class="btn btn-outline-secondary navigation-globale-btn"
+                               style="opacity: 0.8; transition: all 0.3s ease;">
+                                <i class="fas fa-globe me-2"></i>
+                                Vue Cartographie
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Script d\'évaluation triphasée chargé');
+
+            // Navigation entre les phases
+            document.querySelectorAll('.evaluation-nav-phase').forEach(phase => {
+                phase.addEventListener('click', function() {
+                    const phaseId = this.getAttribute('data-phase');
+                    console.log('Navigation vers la phase:', phaseId);
+                    showPhase(phaseId);
+                });
+            });
+
+            // Navigation entre les onglets
+            document.querySelectorAll('.evaluation-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    console.log('Navigation vers l\'onglet:', tabId);
+                    showTab(tabId);
+                });
+            });
+
+            // Gestion de l'opacité des boutons de navigation globale
+            document.querySelectorAll('.navigation-globale-btn').forEach(btn => {
+                btn.addEventListener('mouseenter', function() {
+                    this.style.opacity = '1';
+                });
+                btn.addEventListener('mouseleave', function() {
+                    this.style.opacity = '0.8';
+                });
+            });
+
+            function showPhase(phaseId) {
+                // Masquer toutes les phases
+                document.querySelectorAll('.evaluation-phase-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Afficher la phase sélectionnée
+                const targetPhase = document.getElementById(phaseId);
+                if (targetPhase) {
+                    targetPhase.classList.add('active');
+                    console.log('Phase affichée:', phaseId);
+                    
+                    // Régénérer les matrices si nécessaire
+                    if (phaseId === 'phase1') {
+                        const impact = parseInt(document.getElementById('impact_pre')?.value) || 0;
+                        const probabilite = parseInt(document.getElementById('probabilite_pre')?.value) || 0;
+                        genererMatriceConnectee(impact, probabilite);
+                    }
+                }
+            }
+
+            function showTab(tabId) {
+                // Désactiver tous les onglets
+                document.querySelectorAll('.evaluation-tab').forEach(tab => {
+                    tab.classList.remove('active');
+                });
+                
+                // Masquer tous les contenus d'onglets
+                document.querySelectorAll('.evaluation-tab-content').forEach(content => {
+                    content.classList.remove('active');
+                });
+                
+                // Activer l'onglet sélectionné
+                const targetTab = document.querySelector(`.evaluation-tab[data-tab="${tabId}"]`);
+                if (targetTab) {
+                    targetTab.classList.add('active');
+                }
+                
+                // Afficher le contenu de l'onglet sélectionné
+                const targetContent = document.getElementById(`tab-${tabId}`);
+                if (targetContent) {
+                    targetContent.classList.add('active');
+                    console.log('Onglet affiché:', tabId);
+                    
+                    // Générer les matrices si on est dans l'onglet matrices
+                    if (tabId === 'matrices') {
+                        genererMatriceClassiqueComplete();
+                    }
+                }
+            }
+
+            // ====================================================================
+            // FONCTIONS POUR LES MATRICES DE COTATION - MODIFIÉES
+            // ====================================================================
+
+            // Génération de la matrice connectée pour la phase 1 - SENS RENVERSÉ
+            function genererMatriceConnectee(impact, probabilite) {
+                const matriceContainer = document.getElementById('matriceConnecteePhase1');
+                if (!matriceContainer) return;
+                
+                const matriceHTML = `
+                    <div class="matrice-connectee-grid">
+                        <!-- En-têtes - IMPACT EN COLONNES -->
+                        <div class="matrice-connectee-cell matrice-connectee-header"></div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">1<br>Négligeable</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">2<br>Mineur</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">3<br>Modéré</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">4<br>Important</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">5<br>Critique</div>
+                        
+                        <!-- Lignes - PROBABILITÉS EN LIGNES -->
+                        <div class="matrice-connectee-cell matrice-connectee-side">1<br>Très rare</div>
+                        ${genererLigneMatrice(1, 1, impact, probabilite)}
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">2<br>Rare</div>
+                        ${genererLigneMatrice(2, 1, impact, probabilite)}
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">3<br>Possible</div>
+                        ${genererLigneMatrice(3, 1, impact, probabilite)}
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">4<br>Probable</div>
+                        ${genererLigneMatrice(4, 1, impact, probabilite)}
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">5<br>Très probable</div>
+                        ${genererLigneMatrice(5, 1, impact, probabilite)}
+                    </div>
+                    <div class="matrice-connectee-legend">
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-faible"></div>
+                            <span>Faible (1-4)</span>
+                        </div>
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-moyen"></div>
+                            <span>Moyen (5-10)</span>
+                        </div>
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-eleve"></div>
+                            <span>Élevé (11-16)</span>
+                        </div>
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-critique"></div>
+                            <span>Critique (17-25)</span>
+                        </div>
+                    </div>
+                `;
+                
+                matriceContainer.innerHTML = matriceHTML;
+                
+                // Ajouter les écouteurs d'événements pour les clics sur la matrice
+                ajouterEcouteursMatrice();
+            }
+
+            function genererLigneMatrice(probLigne, startImpact, impactActuel, probabiliteActuelle) {
+                let html = '';
+                for (let impact = startImpact; impact <= 5; impact++) {
+                    const score = impact * probLigne;
+                    const classeCouleur = getClasseCouleurMatrice(score);
+                    const estActive = (impact == impactActuel && probLigne == probabiliteActuelle);
+                    const classeActive = estActive ? 'matrice-connectee-active' : '';
+                    
+                    html += `<div class="matrice-connectee-cell matrice-connectee-${classeCouleur} ${classeActive}" 
+                                  data-impact="${impact}" data-probabilite="${probLigne}">
+                                ${score}
+                             </div>`;
+                }
+                return html;
+            }
+
+            function genererMatriceClassiqueComplete() {
+                const matriceContainer = document.getElementById('matriceClassiqueComplete');
+                if (!matriceContainer) return;
+                
+                const matriceHTML = `
+                    <div class="matrice-connectee-grid">
+                        <!-- En-têtes - IMPACT EN COLONNES -->
+                        <div class="matrice-connectee-cell matrice-connectee-header"></div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">1<br>Négligeable</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">2<br>Mineur</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">3<br>Modéré</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">4<br>Important</div>
+                        <div class="matrice-connectee-cell matrice-connectee-header">5<br>Critique</div>
+                        
+                        <!-- Lignes avec scores - PROBABILITÉS EN LIGNES -->
+                        <div class="matrice-connectee-cell matrice-connectee-side">1<br>Très rare</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">1</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">2</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">3</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">4</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">5</div>
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">2<br>Rare</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">2</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">4</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">6</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">8</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">10</div>
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">3<br>Possible</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">3</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">6</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">9</div>
+                        <div class="matrice-connectee-cell matrice-connectee-eleve">12</div>
+                        <div class="matrice-connectee-cell matrice-connectee-eleve">15</div>
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">4<br>Probable</div>
+                        <div class="matrice-connectee-cell matrice-connectee-faible">4</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">8</div>
+                        <div class="matrice-connectee-cell matrice-connectee-eleve">12</div>
+                        <div class="matrice-connectee-cell matrice-connectee-eleve">16</div>
+                        <div class="matrice-connectee-cell matrice-connectee-critique">20</div>
+                        
+                        <div class="matrice-connectee-cell matrice-connectee-side">5<br>Très probable</div>
+                        <div class="matrice-connectee-cell matrice-connectee-moyen">5</div>
+                        <div class="matrice-connectee-cell matrice-connectee-eleve">10</div>
+                        <div class="matrice-connectee-cell matrice-connectee-eleve">15</div>
+                        <div class="matrice-connectee-cell matrice-connectee-critique">20</div>
+                        <div class="matrice-connectee-cell matrice-connectee-critique">25</div>
+                    </div>
+                    <div class="matrice-connectee-legend">
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-faible"></div>
+                            <span>Faible (1-4)</span>
+                        </div>
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-moyen"></div>
+                            <span>Moyen (5-10)</span>
+                        </div>
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-eleve"></div>
+                            <span>Élevé (11-16)</span>
+                        </div>
+                        <div class="matrice-connectee-legend-item">
+                            <div class="matrice-connectee-legend-color matrice-connectee-critique"></div>
+                            <span>Critique (17-25)</span>
+                        </div>
+                    </div>
+                `;
+                
+                matriceContainer.innerHTML = matriceHTML;
+            }
+
+            function getClasseCouleurMatrice(score) {
+                if (score <= 4) return 'faible';
+                if (score <= 10) return 'moyen';
+                if (score <= 16) return 'eleve';
+                return 'critique';
+            }
+
+            function ajouterEcouteursMatrice() {
+                const cellules = document.querySelectorAll('.matrice-connectee-cell[data-impact][data-probabilite]');
+                
+                cellules.forEach(cellule => {
+                    cellule.addEventListener('click', function() {
+                        const impact = this.getAttribute('data-impact');
+                        const probabilite = this.getAttribute('data-probabilite');
+                        
+                        // Mettre à jour les sélecteurs
+                        document.getElementById('impact_pre').value = impact;
+                        document.getElementById('probabilite_pre').value = probabilite;
+                        
+                        // Déclencher les mises à jour
+                        updateScorePhase1();
+                        updateHelpTexts();
+                        
+                        // Régénérer la matrice avec la nouvelle position active
+                        genererMatriceConnectee(parseInt(impact), parseInt(probabilite));
+                    });
+                });
+            }
+
+            // ====================================================================
+            // FONCTIONS DE CALCUL ET MISE À JOUR
+            // ====================================================================
+
+            // Calcul du score en temps réel - Phase 1
+            function updateScorePhase1() {
+                const impactSelect = document.getElementById('impact_pre');
+                const probabiliteSelect = document.getElementById('probabilite_pre');
+                const maitriseSelect = document.getElementById('niveau_maitrise_pre');
+                
+                if (!impactSelect || !probabiliteSelect) {
+                    console.log('Éléments de score non trouvés');
+                    return;
+                }
+
+                const impact = parseInt(impactSelect.value) || 0;
+                const probabilite = parseInt(probabiliteSelect.value) || 0;
+                const maitrise = parseInt(maitriseSelect.value) || 0;
+                const score = impact * probabilite;
+                
+                console.log('Calcul du score:', impact, 'x', probabilite, '=', score);
+                
+                // Mise à jour des badges d'affichage
+                updateBadges(impact, probabilite, maitrise);
+                
+                // Mise à jour de la matrice
+                genererMatriceConnectee(impact, probabilite);
+                
+                // Détermination du niveau de risque
+                let niveau = 'Non calculé';
+                let couleur = 'bg-secondary';
+                if (score > 0) {
+                    if (score <= 4) {
+                        niveau = 'Faible';
+                        couleur = 'evaluation-bg-success';
+                    } else if (score <= 9) {
+                        niveau = 'Moyen';
+                        couleur = 'evaluation-bg-warning';
+                    } else if (score <= 16) {
+                        niveau = 'Élevé';
+                        couleur = 'evaluation-bg-danger';
+                    } else {
+                        niveau = 'Critique';
+                        couleur = 'evaluation-bg-dark';
+                    }
+                }
+                
+                const niveauElement = document.getElementById('niveauRisque1');
+                if (niveauElement) {
+                    niveauElement.textContent = niveau;
+                    niveauElement.className = `evaluation-risk-level ${couleur}`;
+                    console.log('Niveau de risque mis à jour:', niveau, couleur);
+                }
+            }
+
+            // Mise à jour des badges d'affichage
+            function updateBadges(impact, probabilite, maitrise) {
+                // Badges principaux
+                const impactBadgeValue = document.getElementById('impactBadgeValue');
+                const probabiliteBadgeValue = document.getElementById('probabiliteBadgeValue');
+                const maitriseBadgeValue = document.getElementById('maitriseBadgeValue');
+                
+                // Valeurs détaillées
+                const impactValue1 = document.getElementById('impactValue1');
+                const probabiliteValue1 = document.getElementById('probabiliteValue1');
+                const maitriseValue1 = document.getElementById('maitriseValue1');
+                const scoreValue1 = document.getElementById('scoreValue1');
+                
+                const score = impact * probabilite;
+                
+                // Mise à jour des badges
+                if (impactBadgeValue) impactBadgeValue.textContent = impact || '-';
+                if (probabiliteBadgeValue) probabiliteBadgeValue.textContent = probabilite || '-';
+                if (maitriseBadgeValue) maitriseBadgeValue.textContent = maitrise || '-';
+                
+                // Mise à jour des valeurs détaillées
+                if (impactValue1) impactValue1.textContent = impact || '-';
+                if (probabiliteValue1) probabiliteValue1.textContent = probabilite || '-';
+                if (maitriseValue1) maitriseValue1.textContent = maitrise || '-';
+                if (scoreValue1) scoreValue1.textContent = score || '0';
+                
+                // Mise à jour des descriptions
+                updateBadgeDescriptions(impact, probabilite, maitrise);
+            }
+
+            // Mise à jour des descriptions des badges
+            function updateBadgeDescriptions(impact, probabilite, maitrise) {
+                const impactDescription = document.getElementById('impactBadgeDescription');
+                const probabiliteDescription = document.getElementById('probabiliteBadgeDescription');
+                const maitriseDescription = document.getElementById('maitriseBadgeDescription');
+                
+                if (impactDescription) {
+                    impactDescription.textContent = getImpactDescription(impact);
+                }
+                if (probabiliteDescription) {
+                    probabiliteDescription.textContent = getProbabiliteDescription(probabilite);
+                }
+                if (maitriseDescription) {
+                    maitriseDescription.textContent = getMaitriseDescription(maitrise);
+                }
+            }
+
+            // Descriptions pour les échelles
+            function getImpactDescription(valeur) {
+                const descriptions = {
+                    1: "Négligeable - Impact minime sur les objectifs",
+                    2: "Mineur - Impact limité sur les objectifs", 
+                    3: "Modéré - Impact significatif sur les objectifs",
+                    4: "Important - Impact majeur sur les objectifs",
+                    5: "Critique - Impact catastrophique sur les objectifs"
+                };
+                return descriptions[valeur] || "Sélectionnez l'impact";
+            }
+
+            function getProbabiliteDescription(valeur) {
+                const descriptions = {
+                    1: "Très rare - Moins d'une fois par an",
+                    2: "Rare - Une fois par an", 
+                    3: "Possible - Plusieurs fois par an",
+                    4: "Probable - Une fois par mois",
+                    5: "Très probable - Une fois par semaine ou plus"
+                };
+                return descriptions[valeur] || "Sélectionnez la probabilité";
+            }
+
+            function getMaitriseDescription(valeur) {
+                const descriptions = {
+                    1: "Insuffisant - Contrôles inexistants ou inefficaces",
+                    2: "Partiel - Contrôles basiques, couverture limitée", 
+                    3: "Adéquat - Contrôles standard, couverture acceptable",
+                    4: "Bon - Contrôles robustes, couverture étendue",
+                    5: "Excellent - Contrôles optimisés, couverture complète"
+                };
+                return descriptions[valeur] || "Sélectionnez le niveau de maîtrise";
+            }
+
+            // Aides contextuelles
+            function updateHelpTexts() {
+                const impactHelp1 = document.getElementById('impactHelp1');
+                const probabiliteHelp1 = document.getElementById('probabiliteHelp1');
+                const maitriseHelp = document.getElementById('maitriseHelp');
+                
+                const impactValue = document.getElementById('impact_pre')?.value;
+                const probabiliteValue = document.getElementById('probabilite_pre')?.value;
+                const maitriseValue = document.getElementById('niveau_maitrise_pre')?.value;
+                
+                if (impactHelp1) impactHelp1.textContent = getImpactDescription(impactValue);
+                if (probabiliteHelp1) probabiliteHelp1.textContent = getProbabiliteDescription(probabiliteValue);
+                if (maitriseHelp) maitriseHelp.textContent = getMaitriseDescription(maitriseValue);
+            }
+
+            // Écouteurs d'événements
+            const impactSelect = document.getElementById('impact_pre');
+            const probabiliteSelect = document.getElementById('probabilite_pre');
+            const maitriseSelect = document.getElementById('niveau_maitrise_pre');
+
+            if (impactSelect) {
+                impactSelect.addEventListener('change', function() {
+                    console.log('Impact changé:', this.value);
+                    updateScorePhase1();
+                    updateHelpTexts();
+                });
+            }
+            
+            if (probabiliteSelect) {
+                probabiliteSelect.addEventListener('change', function() {
+                    console.log('Probabilité changée:', this.value);
+                    updateScorePhase1();
+                    updateHelpTexts();
+                });
+            }
+            
+            if (maitriseSelect) {
+                maitriseSelect.addEventListener('change', function() {
+                    console.log('Maîtrise changée:', this.value);
+                    updateScorePhase1();
+                    updateHelpTexts();
+                });
+            }
+
+            // Initialisation
+            console.log('Initialisation des composants');
+            updateScorePhase1();
+            updateHelpTexts();
+            
+            // Générer la matrice initiale
+            const impactInitial = parseInt(document.getElementById('impact_pre')?.value) || 0;
+            const probabiliteInitial = parseInt(document.getElementById('probabilite_pre')?.value) || 0;
+            genererMatriceConnectee(impactInitial, probabiliteInitial);
+            
+            // Générer la matrice classique complète si on est dans l'onglet matrices
+            if (document.getElementById('tab-matrices')?.classList.contains('active')) {
+                genererMatriceClassiqueComplete();
+            }
+
+            // Forcer l'affichage de la phase active
+            const activePhase = document.querySelector('.evaluation-phase-content.active');
+            if (activePhase) {
+                console.log('Phase active trouvée:', activePhase.id);
+            }
+        });
+
+        // Fonction pour naviguer vers un autre risque
+        function naviguerVersRisque(risqueId) {
+            if (risqueId && risqueId !== '') {
+                window.location.href = `/risque/${risqueId}/evaluation-triphase`;
+            }
+        }
+    </script>
+</body>
+</html>
